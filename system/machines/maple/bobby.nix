@@ -11,17 +11,17 @@
 # these instances over Tailscale. Each instance has its own database on maple's Postgres
 # (modules.postgresql.databases), which also handles passwords, access and backups.
 #
-# Before deploying, add these keys to ./secrets.yaml (`sops system/machines/maple/secrets.yaml`).
-# Per instance (prefix `bobby` for the real bot, `bobbyTest` for the test bot):
-#   <prefix>SecretKey             long random string (session signing)
-#   <prefix>PostgresPassword      any random string
-#   <prefix>DiscordClientId       Discord application (OAuth2) client ID
-#   <prefix>DiscordClientSecret   Discord application (OAuth2) client secret
-#   <prefix>DiscordBotToken       Discord bot token
-#   <prefix>DiscordGuildId        server whose members may log in
-# Shared:
-#   bobbyRadarrApiKey             Radarr API key (willow)
-#   bobbyGhcrToken                GitHub token with read:packages (bobby-bot's images are private)
+# Secrets:
+#   - Per instance, in Bitwarden (modules.appSecrets; change them there, no rebuild needed).
+#     Prefix BOBBY for the real bot, BOBBY_TEST for the test bot:
+#       <prefix>__SECRET_KEY              long random string (session signing)
+#       <prefix>__POSTGRES_PASSWORD       random, URL-safe (it goes into DATABASE_URL)
+#       <prefix>__DISCORD_CLIENT_ID       Discord application (OAuth2) client ID
+#       <prefix>__DISCORD_CLIENT_SECRET   Discord application (OAuth2) client secret
+#       <prefix>__DISCORD_BOT_TOKEN       Discord bot token
+#       <prefix>__DISCORD_GUILD_ID        server whose members may log in
+#   - Shared, in sops: `radarrApiKey` (modules.arr-secrets) and `ghcrToken`
+#     (modules.ghcr-secrets; bobby-bot's images are private).
 {
   config,
   lib,
@@ -39,7 +39,7 @@ let
       publicUrl = "https://${domain}";
       port = 8000;
       database = "bobby";
-      secretPrefix = "bobby";
+      secretPrefix = "BOBBY";
       commandPrefix = "";
       sessionCookie = "bobby_session";
     };
@@ -48,13 +48,13 @@ let
       publicUrl = "https://test.${domain}";
       port = 8002;
       database = "bobby_test";
-      secretPrefix = "bobbyTest";
+      secretPrefix = "BOBBY_TEST";
       commandPrefix = "test-";
       sessionCookie = "bobby_test_session";
     };
   };
 
-  secret = name: config.sops.placeholder.${name};
+  appSecrets = config.modules.appSecrets.apps;
 
   mkInstance = name: inst: {
     image = "${registry}/bobby:${inst.imageTag}";
@@ -62,7 +62,7 @@ let
     login = {
       registry = "ghcr.io";
       username = "mjmaurer";
-      passwordFile = config.sops.secrets.bobbyGhcrToken.path;
+      passwordFile = config.sops.secrets.ghcrToken.path;
     };
     autoRemoveOnStop = true;
     # Host networking: reaches Postgres on 127.0.0.1 and listens on inst.port, which dove
@@ -72,7 +72,10 @@ let
       "--network=host"
     ];
     volumes = [ "${stateDir}/${name}/uploads:/app/uploads" ];
-    environmentFiles = [ config.sops.templates."${name}.env".path ];
+    environmentFiles = [
+      appSecrets.${name}.templates.env.path
+      config.sops.templates."bobby-shared.env".path
+    ];
     environment = {
       ENV_NAME = "production";
       HOST = domain;
@@ -85,52 +88,61 @@ let
     };
   };
 
-  mkEnvTemplate =
+  mkAppSecrets =
     name: inst:
     let
-      p = inst.secretPrefix;
+      key = var: "{{${inst.secretPrefix}__${var}}}";
     in
     {
-      content = ''
-        SECRET_KEY=${secret "${p}SecretKey"}
-        DATABASE_URL=postgresql+asyncpg://${inst.database}:${secret "${p}PostgresPassword"}@127.0.0.1:${toString pgPort}/${inst.database}
-        DISCORD_CLIENT_ID=${secret "${p}DiscordClientId"}
-        DISCORD_CLIENT_SECRET=${secret "${p}DiscordClientSecret"}
-        DISCORD_BOT_TOKEN=${secret "${p}DiscordBotToken"}
-        DISCORD_GUILD_ID=${secret "${p}DiscordGuildId"}
-        RADARR_API_KEY=${secret "bobbyRadarrApiKey"}
-      '';
+      templates = {
+        env.content = ''
+          SECRET_KEY=${key "SECRET_KEY"}
+          DATABASE_URL=postgresql+asyncpg://${inst.database}:${key "POSTGRES_PASSWORD"}@127.0.0.1:${toString pgPort}/${inst.database}
+          DISCORD_CLIENT_ID=${key "DISCORD_CLIENT_ID"}
+          DISCORD_CLIENT_SECRET=${key "DISCORD_CLIENT_SECRET"}
+          DISCORD_BOT_TOKEN=${key "DISCORD_BOT_TOKEN"}
+          DISCORD_GUILD_ID=${key "DISCORD_GUILD_ID"}
+        '';
+        # Read by postgresql-databases.service, which runs as postgres.
+        pgPassword = {
+          content = key "POSTGRES_PASSWORD";
+          owner = "postgres";
+          group = "postgres";
+        };
+      };
+      # On a change, Postgres gets the new password first, then the bot restarts.
+      units = [
+        "postgresql-databases.service"
+        "podman-${name}.service"
+      ];
     };
-
-  instanceSecretNames = lib.concatMap (
-    inst:
-    map (suffix: "${inst.secretPrefix}${suffix}") [
-      "SecretKey"
-      "PostgresPassword"
-      "DiscordClientId"
-      "DiscordClientSecret"
-      "DiscordBotToken"
-      "DiscordGuildId"
-    ]
-  ) (lib.attrValues instances);
 
 in
 {
-  imports = [ ../../modules/container-updater.nix ];
+  imports = [
+    ../../modules/container-updater.nix
+    ../../modules/app-secrets
+  ];
+
+  modules.ghcr-secrets.enable = true;
+  modules.arr-secrets.enable = true;
+
+  modules.appSecrets.apps = lib.mapAttrs mkAppSecrets instances;
 
   modules.postgresql.databases = lib.mapAttrs' (
-    _: inst:
+    name: inst:
     lib.nameValuePair inst.database {
-      passwordFile = config.sops.secrets."${inst.secretPrefix}PostgresPassword".path;
+      passwordFile = appSecrets.${name}.templates.pgPassword.path;
     }
   ) instances;
 
-  # Start the bots only once their database users have passwords.
+  # Start the bots only once their database users have passwords. Wants (not Requires) so that
+  # restarting postgresql-databases for one instance's new password doesn't restart the other.
   systemd.services = lib.mapAttrs' (
     name: _:
     lib.nameValuePair "podman-${name}" {
       after = [ "postgresql-databases.service" ];
-      requires = [ "postgresql-databases.service" ];
+      wants = [ "postgresql-databases.service" ];
     }
   ) instances;
 
@@ -143,29 +155,7 @@ in
 
   modules.containerUpdater.containers = lib.attrNames instances;
 
-  sops = {
-    secrets =
-      lib.genAttrs
-        (
-          instanceSecretNames
-          ++ [
-            "bobbyRadarrApiKey"
-            "bobbyGhcrToken"
-          ]
-        )
-        (_: {
-          sopsFile = ./secrets.yaml;
-        })
-      # Read by postgresql-databases.service, which runs as postgres.
-      //
-        lib.genAttrs (map (inst: "${inst.secretPrefix}PostgresPassword") (lib.attrValues instances))
-          (_: {
-            sopsFile = ./secrets.yaml;
-            owner = "postgres";
-          });
-
-    templates = lib.mapAttrs' (
-      name: inst: lib.nameValuePair "${name}.env" (mkEnvTemplate name inst)
-    ) instances;
-  };
+  sops.templates."bobby-shared.env".content = ''
+    RADARR_API_KEY=${config.sops.placeholder.radarrApiKey}
+  '';
 }
