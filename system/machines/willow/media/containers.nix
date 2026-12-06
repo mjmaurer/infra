@@ -106,6 +106,9 @@ in
     (mkUser 13 "unpackerr" [ ])
   ];
 
+  # Radarr/Sonarr API keys for unpackerr, shared with maple's Bobby (vault/arr.yaml).
+  modules.arr-secrets.enable = true;
+
   # === Weekly image updates (see modules.virt.podmanAutoUpdate) ==============
   modules.virt.podmanAutoUpdate.enable = cfg.enableContainers;
 
@@ -340,9 +343,7 @@ in
         vpnUser = mkSecret "qbit";
         vpnPass = mkSecret "qbit";
         vpnOptions = mkSecret "qbit";
-
-        sonarrApiKey = mkSecret "unpackerr";
-        radarrApiKey = mkSecret "unpackerr";
+        # sonarrApiKey / radarrApiKey come from modules.arr-secrets (shared with maple's Bobby).
       };
 
       templates = {
