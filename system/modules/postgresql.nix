@@ -258,9 +258,9 @@ in
       allowedTCPPorts = [ cfg.port ];
     };
 
-    # Ensure data directory exists with correct permissions
+    # Ensure data directory exists. Postgres refuses to start unless it is 0700 or 0750.
     systemd.tmpfiles.rules = [
-      "d ${cfg.dataDir} 0755 postgres postgres -"
+      "d ${cfg.dataDir} 0750 postgres postgres -"
     ]
     ++ lib.optional cfg.backup.enable "d ${cfg.backup.dir} 0700 postgres postgres -";
   };
