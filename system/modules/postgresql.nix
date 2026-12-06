@@ -203,6 +203,14 @@ in
         User = "postgres";
       };
       script = ''
+        # Fail rather than set an empty password if a password file is missing or empty.
+        for f in ${
+          lib.concatMapStringsSep " " (
+            name: lib.escapeShellArg cfg.databases.${name}.passwordFile
+          ) appDatabases
+        }; do
+          [ -s "$f" ] || { echo "missing or empty password file: $f" >&2; exit 1; }
+        done
         ${pg}/bin/psql -v ON_ERROR_STOP=1 -p ${toString cfg.port} -d postgres \
           ${
             lib.concatMapStringsSep " " (
