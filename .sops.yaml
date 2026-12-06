@@ -42,6 +42,17 @@ keys:
     - *maple
   - &postgresql
     - *maple
+  # Shared container registry pull token (private ghcr.io images)
+  - &ghcr
+    - *maple
+    - *ash
+  # Shared *arr API keys (willow runs the apps; maple's Bobby calls Radarr)
+  - &arr
+    - *willow
+    - *maple
+  # Hosts that fetch app secrets from Bitwarden (modules.appSecrets)
+  - &app-secrets
+    - *maple
 
 creation_rules:
   # --------------------------------- Notes --------------------------------- #
@@ -82,6 +93,21 @@ creation_rules:
       - pgp:
           - *mjmaurer
         age: *postgresql
+  - path_regex: system/modules/sops/vault/ghcr.yaml$
+    key_groups:
+      - pgp:
+          - *mjmaurer
+        age: *ghcr
+  - path_regex: system/modules/sops/vault/arr.yaml$
+    key_groups:
+      - pgp:
+          - *mjmaurer
+        age: *arr
+  - path_regex: system/modules/sops/vault/app-secrets.yaml$
+    key_groups:
+      - pgp:
+          - *mjmaurer
+        age: *app-secrets
   - path_regex: system/modules/duplicacy/secrets.yaml$
     key_groups:
       - pgp:

@@ -3,8 +3,8 @@
 # The bots run on maple (system/machines/maple/bobby.nix) and call http://ash:8001 over
 # Tailscale. Follows :prod; modules.containerUpdater restarts it when that tag moves.
 #
-# Before deploying, add to ./secrets.yaml (`sops system/machines/ash/secrets.yaml`):
-#   bobbyGhcrToken   GitHub token with read:packages (bobby-bot's images are private)
+# Pulls with the shared `ghcrToken` (modules.ghcr-secrets, vault/ghcr.yaml): bobby-bot's images
+# are private.
 #
 # Voices: copy trained RVC voices to /var/lib/bobby-rvc/voices/<name>/{*.pth,*.index}.
 {
@@ -32,7 +32,7 @@ in
     login = {
       registry = "ghcr.io";
       username = "mjmaurer";
-      passwordFile = config.sops.secrets.bobbyGhcrToken.path;
+      passwordFile = config.sops.secrets.ghcrToken.path;
     };
     autoRemoveOnStop = true;
     # Reachable from maple over Tailscale (tailscale0 is a trusted interface).
@@ -46,5 +46,5 @@ in
 
   modules.containerUpdater.containers = [ "bobby-rvc" ];
 
-  sops.secrets.bobbyGhcrToken.sopsFile = ./secrets.yaml;
+  modules.ghcr-secrets.enable = true;
 }
