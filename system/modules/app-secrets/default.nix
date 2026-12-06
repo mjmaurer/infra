@@ -157,7 +157,7 @@ in
     projectId = lib.mkOption {
       type = lib.types.str;
       # The Bitwarden Secrets Manager project `apps`. Not a secret.
-      default = "";
+      default = "6facb6c6-47bf-4529-afe7-b5180130a736";
       description = "ID of the Bitwarden Secrets Manager project to read (`apps`).";
     };
     refreshInterval = lib.mkOption {
