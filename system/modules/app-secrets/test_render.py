@@ -86,6 +86,16 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(mode, 0o400)
         self.assertEqual(restarter.calls, [["first.service", "second.service"]])
 
+    def test_output_dirs_are_traversable_despite_umask(self) -> None:
+        # The unit runs with UMask=0077; other users (e.g. postgres) must still reach their files.
+        old = os.umask(0o077)
+        try:
+            self.run_render(Fetcher(self.secrets))
+        finally:
+            os.umask(old)
+        for directory in (self.config.output_dir, self.config.output_dir.parent):
+            self.assertEqual(stat.S_IMODE(directory.stat().st_mode), 0o755)
+
     def test_unchanged_values_do_not_restart(self) -> None:
         self.run_render(Fetcher(self.secrets))
         changed, restarter = self.run_render(Fetcher(self.secrets), refresh=True)

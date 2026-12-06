@@ -259,8 +259,11 @@ def run(
     keys = required_keys(config.templates)
     values = obtain_values(config, keys, fetcher, refresh, sleep)
 
-    config.output_dir.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
-    config.output_dir.mkdir(mode=0o755, exist_ok=True)
+    # chmod explicitly: mkdir's mode is masked by the unit's UMask=0077, which would leave the
+    # directories 0700 root and hide files owned by other users (e.g. postgres) from them.
+    for directory in (config.output_dir.parent, config.output_dir):
+        directory.mkdir(parents=True, exist_ok=True)
+        directory.chmod(0o755)
     changed = [
         t.name
         for t in config.templates
