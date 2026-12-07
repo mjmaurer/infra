@@ -128,6 +128,11 @@
                 ./system/machines/dove
                 ./system/common/cloud.nix
               ];
+              # Headless: the default home modules pull in a desktop (sway, firefox, ...).
+              defaultHomeModules = [
+                ./home-manager/common/nixos.nix
+                ./home-manager/common/headless.nix
+              ];
             };
         bluejay =
           (sys.withConfig {
@@ -144,6 +149,11 @@
               extraSystemModules = [
                 ./system/machines/bluejay
                 ./system/common/cloud.nix
+              ];
+              # Headless: the default home modules pull in a desktop (sway, firefox, ...).
+              defaultHomeModules = [
+                ./home-manager/common/nixos.nix
+                ./home-manager/common/headless.nix
               ];
             };
         live-iso =
