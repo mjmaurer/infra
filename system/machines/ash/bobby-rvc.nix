@@ -9,6 +9,7 @@
 # Voices: copy trained RVC voices to /var/lib/bobby-rvc/voices/<name>/{*.pth,*.index}.
 {
   config,
+  pkgs-latest,
   ...
 }:
 let
@@ -45,6 +46,12 @@ in
   };
 
   modules.containerUpdater.containers = [ "bobby-rvc" ];
+
+  # Modal CLI, for the backup voice service on Modal (bobby-bot's rvc-service/modal_app.py),
+  # e.g. copying the voices to its volume: modal volume put --force bobby-voices <voices>/ /
+  environment.systemPackages = [
+    (pkgs-latest.python3Packages.toPythonApplication pkgs-latest.python3Packages.modal)
+  ];
 
   modules.ghcr-secrets.enable = true;
 }
