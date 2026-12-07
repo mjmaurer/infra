@@ -20,12 +20,13 @@
 #       <prefix>__DISCORD_CLIENT_SECRET   Discord application (OAuth2) client secret
 #       <prefix>__DISCORD_BOT_TOKEN       Discord bot token
 #       <prefix>__DISCORD_GUILD_ID        server whose members may log in
+#       <prefix>__RVC_FALLBACK_URL        backup voice service on Modal (bobby-bot's
+#                                         rvc-service/modal_app.py), used while ash doesn't
+#                                         answer; empty = no backup
+#       <prefix>__RVC_FALLBACK_KEY        Modal proxy auth token for it: token ID
+#       <prefix>__RVC_FALLBACK_SECRET     Modal proxy auth token for it: token secret
 #   - Shared, in sops: `radarrApiKey` (modules.arr-secrets) and `ghcrToken`
 #     (modules.ghcr-secrets; bobby-bot's images are private).
-#   - In sops (./secrets.yaml), because calls with them cost money: `bobbyRvcFallbackUrl`,
-#     `bobbyRvcFallbackKey` and `bobbyRvcFallbackSecret`, the backup voice service on Modal
-#     (bobby-bot's rvc-service/modal_app.py) and a Modal proxy auth token for it. Both bots use
-#     it while ash doesn't answer.
 {
   config,
   lib,
@@ -113,6 +114,9 @@ let
           DISCORD_CLIENT_SECRET=${key "DISCORD_CLIENT_SECRET"}
           DISCORD_BOT_TOKEN=${key "DISCORD_BOT_TOKEN"}
           DISCORD_GUILD_ID=${key "DISCORD_GUILD_ID"}
+          RVC_FALLBACK_URL=${key "RVC_FALLBACK_URL"}
+          RVC_FALLBACK_KEY=${key "RVC_FALLBACK_KEY"}
+          RVC_FALLBACK_SECRET=${key "RVC_FALLBACK_SECRET"}
         '';
         # Read by postgresql-databases.service, which runs as postgres.
         pgPassword = {
@@ -178,16 +182,7 @@ in
 
   modules.containerUpdater.containers = lib.attrNames instances;
 
-  sops.secrets = lib.genAttrs [
-    "bobbyRvcFallbackUrl"
-    "bobbyRvcFallbackKey"
-    "bobbyRvcFallbackSecret"
-  ] (_: { sopsFile = ./secrets.yaml; });
-
   sops.templates."bobby-shared.env".content = ''
     RADARR_API_KEY=${config.sops.placeholder.radarrApiKey}
-    RVC_FALLBACK_URL=${config.sops.placeholder.bobbyRvcFallbackUrl}
-    RVC_FALLBACK_KEY=${config.sops.placeholder.bobbyRvcFallbackKey}
-    RVC_FALLBACK_SECRET=${config.sops.placeholder.bobbyRvcFallbackSecret}
   '';
 }
