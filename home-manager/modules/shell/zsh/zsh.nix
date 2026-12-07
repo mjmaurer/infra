@@ -30,9 +30,11 @@ in
         source = ./aichat.zsh;
       };
       # Plugins installed to portable paths (on NixOS these are symlinks to nix store)
+      # One symlink to the whole directory, not `recursive`: the package has symlinked
+      # subdirectories (e.g. gitstatus), which recursive linking turns into links into the
+      # read-only store that the next activation then tries, and fails, to move aside.
       ".zsh/plugins/zsh-powerlevel10k" = {
-        source = "${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k/";
-        recursive = true;
+        source = "${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k";
       };
       ".zsh/plugins/fzf-tab" = {
         source = pkgs.fetchFromGitHub {
