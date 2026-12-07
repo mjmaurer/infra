@@ -23,7 +23,7 @@
     swapDevices = [
       {
         device = "/swapfile";
-        size = 4096;
+        size = 2048; # 2G: the disk is only 25G
       }
     ];
 
