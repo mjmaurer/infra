@@ -23,4 +23,11 @@
     min-free = 1024 * 1024 * 1024;
     max-free = 5 * 1024 * 1024 * 1024;
   };
+
+  # journald otherwise grows to 10% of the disk (up to 4G).
+  services.journald.extraConfig = "SystemMaxUse=300M";
+
+  # Weekly prune (enabled in modules/virtualisation.nix) removes every image no container
+  # uses, not just untagged ones: each image update otherwise leaves the old one behind.
+  virtualisation.podman.autoPrune.flags = [ "--all" ];
 }
