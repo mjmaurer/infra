@@ -25,6 +25,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -71,7 +72,13 @@ let
       "--replace"
       "--network=host"
     ];
-    volumes = [ "${stateDir}/${name}/uploads:/app/uploads" ];
+    volumes = [
+      "${stateDir}/${name}/uploads:/app/uploads"
+      # Use the host's resolver (systemd-resolved's stub, reachable through host networking).
+      # Podman otherwise swaps in resolved's upstream servers, which don't know Tailscale names,
+      # and RVC_URL / RADARR_URL below fail with "Name or service not known".
+      "/etc/resolv.conf:/etc/resolv.conf:ro"
+    ];
     environmentFiles = [
       appSecrets.${name}.templates.env.path
       config.sops.templates."bobby-shared.env".path
@@ -141,8 +148,20 @@ in
   systemd.services = lib.mapAttrs' (
     name: _:
     lib.nameValuePair "podman-${name}" {
-      after = [ "postgresql-databases.service" ];
+      after = [
+        "postgresql-databases.service"
+        "tailscaled.service"
+      ];
       wants = [ "postgresql-databases.service" ];
+      # The container gets the host's resolv.conf as it is at start (see volumes above), so wait
+      # until Tailscale has added its search domain, which is what makes `willow` resolve. After
+      # a minute, start anyway: only the Radarr and voice commands need it.
+      preStart = lib.mkBefore ''
+        for _ in $(seq 30); do
+          ${pkgs.getent}/bin/getent hosts willow > /dev/null && break
+          sleep 2
+        done
+      '';
     }
   ) instances;
 
