@@ -7,7 +7,7 @@
 # tested image as :prod. modules.containerUpdater restarts an instance within minutes of its
 # tag moving, so the test bot follows every push and the real bot follows promotions.
 #
-# The GPU voice service runs on ash (system/machines/ash/bobby-rvc.nix); dove's Caddy reaches
+# The GPU voice service runs on ash (system/machines/ash/bobby-rvc.nix); bluejay's Caddy reaches
 # these instances over Tailscale. Each instance has its own database on maple's Postgres
 # (modules.postgresql.databases), which also handles passwords, access and backups.
 #
@@ -65,7 +65,7 @@ let
       passwordFile = config.sops.secrets.ghcrToken.path;
     };
     autoRemoveOnStop = true;
-    # Host networking: reaches Postgres on 127.0.0.1 and listens on inst.port, which dove
+    # Host networking: reaches Postgres on 127.0.0.1 and listens on inst.port, which bluejay
     # reaches over Tailscale (tailscale0 is a trusted interface).
     extraOptions = [
       "--replace"

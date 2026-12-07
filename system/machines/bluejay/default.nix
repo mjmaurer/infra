@@ -15,6 +15,7 @@
     ./hardware-configuration.nix
     ./disko.nix
     ./karaoke.nix
+    ./bobby-proxy.nix
     ./nonstopchicks.nix
   ];
 

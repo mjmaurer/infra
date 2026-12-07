@@ -9,9 +9,6 @@ let
   # ──────────────── Hard-coded parameters ────────────────
   hst = "bobby.place";
 
-  # Bobby runs on maple (system/machines/maple/bobby.nix), reached over Tailscale.
-  bobbyUpstream = "maple:8000";
-  bobbyTestUpstream = "maple:8002";
   plexWebPort = 32400;
 
 in
@@ -27,50 +24,6 @@ in
       443
     ];
 
-    # `import bobby_auth` in a site block = only logged-in Bobcorp Discord members get through.
-    # Bobby's /api/user/ answers 200 (logged in) or 401; 401s go to the Discord login and come
-    # back to the original URL. Browser-only: native apps (e.g. Plex on a TV) can't log in.
-    services.caddy.extraConfig = ''
-      (bobby_auth) {
-        forward_auth ${bobbyUpstream} {
-          uri /api/user/
-          @unauthorized status 401
-          handle_response @unauthorized {
-            redir https://${hst}/api/auth/redirect?next={http.request.host}{http.request.uri} 302
-          }
-        }
-      }
-    '';
-
-    services.caddy.virtualHosts."${hst}".extraConfig = ''
-      tls mjmaurer777@gmail.com {
-        dns cloudflare {$CLOUDFLARE_API_TOKEN}
-        resolvers 1.1.1.1 1.0.0.1
-        propagation_timeout 10m
-        propagation_delay 1m
-      }
-      encode zstd gzip
-      request_body {
-        max_size 100MB
-      }
-      reverse_proxy ${bobbyUpstream}
-    '';
-
-    # Test bot (follows bobby-bot's :dev images; see system/machines/maple/bobby.nix).
-    services.caddy.virtualHosts."test.${hst}".extraConfig = ''
-      tls mjmaurer777@gmail.com {
-        dns cloudflare {$CLOUDFLARE_API_TOKEN}
-        resolvers 1.1.1.1 1.0.0.1
-        propagation_timeout 10m
-        propagation_delay 1m
-      }
-      encode zstd gzip
-      request_body {
-        max_size 100MB
-      }
-      reverse_proxy ${bobbyTestUpstream}
-    '';
-
     services.caddy.virtualHosts."plex.${hst}".extraConfig = ''
       tls mjmaurer777@gmail.com {
         dns cloudflare {$CLOUDFLARE_API_TOKEN}
@@ -84,10 +37,6 @@ in
       request_body {
         max_size 100MB
       }
-
-      # Not gated by Bobby login: native Plex apps can't use the browser session.
-      # Uncomment to require it for every request (breaks TV/mobile apps):
-      # import bobby_auth
 
       # Reverse proxy to Plex with explicit headers and timeouts
       reverse_proxy willow:${toString plexWebPort} {
