@@ -22,6 +22,10 @@
 #       <prefix>__DISCORD_GUILD_ID        server whose members may log in
 #   - Shared, in sops: `radarrApiKey` (modules.arr-secrets) and `ghcrToken`
 #     (modules.ghcr-secrets; bobby-bot's images are private).
+#   - In sops (./secrets.yaml), because calls with them cost money: `bobbyRvcFallbackUrl`,
+#     `bobbyRvcFallbackKey` and `bobbyRvcFallbackSecret`, the backup voice service on Modal
+#     (bobby-bot's rvc-service/modal_app.py) and a Modal proxy auth token for it. Both bots use
+#     it while ash doesn't answer.
 {
   config,
   lib,
@@ -174,7 +178,16 @@ in
 
   modules.containerUpdater.containers = lib.attrNames instances;
 
+  sops.secrets = lib.genAttrs [
+    "bobbyRvcFallbackUrl"
+    "bobbyRvcFallbackKey"
+    "bobbyRvcFallbackSecret"
+  ] (_: { sopsFile = ./secrets.yaml; });
+
   sops.templates."bobby-shared.env".content = ''
     RADARR_API_KEY=${config.sops.placeholder.radarrApiKey}
+    RVC_FALLBACK_URL=${config.sops.placeholder.bobbyRvcFallbackUrl}
+    RVC_FALLBACK_KEY=${config.sops.placeholder.bobbyRvcFallbackKey}
+    RVC_FALLBACK_SECRET=${config.sops.placeholder.bobbyRvcFallbackSecret}
   '';
 }
