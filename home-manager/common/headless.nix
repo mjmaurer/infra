@@ -85,41 +85,23 @@
         set editing-mode vi-insert
       '';
     };
+    # Kept small: every host gets these, including the cloud VPSs with small disks. Heavier
+    # development tools are in ./dev-packages.nix (imported by headed-minimal.nix).
     packages = with pkgs; [
       # Fonts
       meslo-lgs-nf
 
-      # Nix
-      pkgs-latest.nil
-      nix-prefetch-git
-      pkgs-latest.nix-search-cli
-      pkgs-latest.nixfmt
-      pkgs-latest.cachix
-      # nixpkgs-fmt
-      # vulnix (was causing buidl issues)
-
       # Git
       git-lfs
-      pkgs-latest.gh
 
       # Other
       pkgs-latest.ripgrep
-      pkgs-latest.rclone
-      pkgs-latest.devenv
-      pkgs-latest.speedtest-cli
-      pkgs-latest.awscli2
-      postgresql
-      glow
-      yt-dlp
-      gdown
       bat
       fd
       tree
       wget
       fastfetch
       unzip
-      p7zip
-      tldr
     ];
   };
 

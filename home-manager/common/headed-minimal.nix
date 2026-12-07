@@ -8,6 +8,7 @@
 {
   imports = [
     ./headless.nix
+    ./dev-packages.nix
 
     ../modules/wayland/wayland.nix
     ../modules/firefox/firefox.nix

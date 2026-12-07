@@ -3,6 +3,7 @@
   kanataPkg,
   pkgs,
   lib,
+  username,
   ...
 }:
 {
@@ -30,4 +31,15 @@
   # Weekly prune (enabled in modules/virtualisation.nix) removes every image no container
   # uses, not just untagged ones: each image update otherwise leaves the old one behind.
   virtualisation.podman.autoPrune.flags = [ "--all" ];
+
+  # No AI tooling on the VPSs (overrides the mkDefault true in home-manager/common/headless.nix).
+  # The separate `ai` system user from system/modules/users.nix is intentionally kept.
+  home-manager.users.${username}.modules = {
+    ai.enable = false;
+    claude.enable = false;
+    pi.enable = false;
+    aichat.enable = false;
+    llm.enable = false;
+    codex-cli.enable = false;
+  };
 }
