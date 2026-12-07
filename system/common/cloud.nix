@@ -23,6 +23,9 @@
   nix.settings = {
     min-free = 1024 * 1024 * 1024;
     max-free = 5 * 1024 * 1024 * 1024;
+    # Little RAM: build one derivation at a time, on at most two cores.
+    max-jobs = 1;
+    cores = 2;
   };
 
   # journald otherwise grows to 10% of the disk (up to 4G).
