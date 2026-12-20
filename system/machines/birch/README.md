@@ -44,9 +44,11 @@ The ACL policy is not in this repo. Changes needed:
    its auth key. Tagged devices have key expiry off, which an exit node needs.
 1. **Approve the exit node.** Either Machines > birch > Edit route settings > "Use as exit
    node", or once in the policy: `"autoApprovers": { "exitNode": ["tag:exit-node"] }`.
-1. **Take it off maple.** Rebuilding maple stops it advertising. Also untick "Use as exit
-   node" under Machines > maple > Edit route settings (leave the `172.48.0.0/24` subnet route
-   approved), then pick birch as the exit node on each client device.
+1. **Take it off maple**, once birch works as the exit node: delete the
+   `tailscaleExitNode = true;` line (marked `TODO(birch)`) in `system/machines/maple/default.nix`
+   and rebuild maple, which stops it advertising. Also untick "Use as exit node" under
+   Machines > maple > Edit route settings (leave the `172.48.0.0/24` subnet route approved),
+   and pick birch as the exit node on each client device.
 1. **Tighten the ACLs** so only your own devices reach birch, and only on SSH:
 
    ```jsonc

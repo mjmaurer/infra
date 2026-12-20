@@ -30,22 +30,40 @@ let
     "fc00::/7" # unique local
     "fe80::/10" # link-local
   ];
-  chain = "exit-no-private";
-  rules =
-    cmd: nets:
+  # Both filters live in the mangle table: tailscaled inserts its own chains at the top of the
+  # filter table's INPUT and FORWARD, and they accept everything arriving on tailscale0 before
+  # the NixOS firewall chain (nixos-fw) is consulted.
+  forwardChain = "exit-no-private";
+  inputChain = "tailnet-ssh-only";
+  forwardRules = nets: lib.concatMapStrings (net: "-A ${forwardChain} -d ${net} -j DROP\n") nets;
+  # What the tailnet may reach on birch itself: sshd, and replies to connections birch opened.
+  # (Exit-node DNS and other peer API traffic is handled inside tailscaled, not by the kernel.)
+  inputRules = ''
+    -A ${inputChain} -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+  ''
+  + lib.concatMapStrings (port: ''
+    -A ${inputChain} -p tcp --dport ${toString port} -j RETURN
+  '') sshPorts
+  + ''
+    -A ${inputChain} -j DROP
+  '';
+  # One chain hooked into one built-in chain for packets arriving on tailscale0. Idempotent,
+  # because the firewall re-runs this on reload.
+  install =
+    cmd: hook: chain: chainRules:
     ''
       ${cmd} -w -t mangle -N ${chain} 2>/dev/null || true
       ${cmd} -w -t mangle -F ${chain}
     ''
-    + lib.concatMapStrings (net: ''
-      ${cmd} -w -t mangle -A ${chain} -d ${net} -j DROP
-    '') nets
+    + lib.concatMapStrings (rule: ''
+      ${cmd} -w -t mangle ${rule}
+    '') (lib.filter (r: r != "") (lib.splitString "\n" chainRules))
     + ''
-      ${cmd} -w -t mangle -D FORWARD -i ${tailscaleInterface} -j ${chain} 2>/dev/null || true
-      ${cmd} -w -t mangle -A FORWARD -i ${tailscaleInterface} -j ${chain}
+      ${cmd} -w -t mangle -D ${hook} -i ${tailscaleInterface} -j ${chain} 2>/dev/null || true
+      ${cmd} -w -t mangle -A ${hook} -i ${tailscaleInterface} -j ${chain}
     '';
-  stopRules = cmd: ''
-    ${cmd} -w -t mangle -D FORWARD -i ${tailscaleInterface} -j ${chain} 2>/dev/null || true
+  remove = cmd: hook: chain: ''
+    ${cmd} -w -t mangle -D ${hook} -i ${tailscaleInterface} -j ${chain} 2>/dev/null || true
     ${cmd} -w -t mangle -F ${chain} 2>/dev/null || true
     ${cmd} -w -t mangle -X ${chain} 2>/dev/null || true
   '';
@@ -55,7 +73,7 @@ in
   assertions = [
     {
       assertion = !config.networking.nftables.enable;
-      message = "birch/hardening.nix: the exit-node forward filter uses iptables; port it before enabling nftables.";
+      message = "birch/hardening.nix: the tailnet filters use iptables; port it before enabling nftables.";
     }
   ];
 
@@ -69,11 +87,20 @@ in
     # there. (Tailscale's own UDP port stays open for direct connections.)
     allowPing = false;
 
-    # Exit-node traffic is forwarded, so the INPUT rules above don't cover it. Drop anything
-    # an exit-node client sends to a private destination. This sits in the mangle table
-    # because Tailscale puts its own accept rule at the top of the filter table's FORWARD.
-    extraCommands = rules "iptables" privateV4 + rules "ip6tables" privateV6;
-    extraStopCommands = stopRules "iptables" + stopRules "ip6tables";
+    # 1. Only SSH from the tailnet. The `interfaces` rule above is what nixos-fw would allow,
+    #    but Tailscale's accept rule runs first, so the limit is enforced here.
+    # 2. Exit-node traffic is forwarded, so INPUT rules don't cover it: drop anything an
+    #    exit-node client sends to a private destination.
+    extraCommands =
+      install "iptables" "INPUT" inputChain inputRules
+      + install "ip6tables" "INPUT" inputChain inputRules
+      + install "iptables" "FORWARD" forwardChain (forwardRules privateV4)
+      + install "ip6tables" "FORWARD" forwardChain (forwardRules privateV6);
+    extraStopCommands =
+      remove "iptables" "INPUT" inputChain
+      + remove "ip6tables" "INPUT" inputChain
+      + remove "iptables" "FORWARD" forwardChain
+      + remove "ip6tables" "FORWARD" forwardChain;
   };
 
   # --------------------------------- SSH ----------------------------------
