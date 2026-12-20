@@ -41,6 +41,9 @@ in
 
         ai-setup
         unset ANTHROPIC_API_KEY
+        # Kept out of ~/.claude/settings.json so it only applies to terminal
+        # sessions started through this wrapper (see user-settings.jsonc).
+        export DISABLE_TELEMETRY=1
         exec ai-sandbox claude "$@"
       '')
     ];
