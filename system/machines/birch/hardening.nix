@@ -120,13 +120,6 @@ in
   # ------------------------------- Tailscale ------------------------------
   services.tailscale = {
     disableTaildrop = true;
-    # Never enabled by the shared config either, but this box must not pick them up by hand:
-    # Tailscale SSH would bypass sshd, and accepted routes would let a subnet router on
-    # another host steer birch's traffic.
-    extraSetFlags = [
-      "--ssh=false"
-      "--accept-routes=false"
-    ];
   };
 
   # -------------------------------- Kernel --------------------------------

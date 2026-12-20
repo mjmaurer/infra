@@ -10,7 +10,7 @@ What the hardening does:
   Tailscale's own UDP port. If Tailscale is down, the way in is the console.
 - Exit-node clients cannot reach private addresses (the home LAN, other tailnet devices)
   through birch, only the public internet.
-- SSH: `mjmaurer` only, keys only, no root. Tailscale SSH, Taildrop and accepted routes are off.
+- SSH: `mjmaurer` only, keys only, no root. Taildrop is off.
 
 ## Placeholders to fill in before installing
 
@@ -36,6 +36,18 @@ Follow the root README (`Pre-Install` and `Install: NixOS`). The birch-specific 
 After the first boot, test the remote unlock once (`sshk root@birch-init`), then
 `sshk mjmaurer@birch` over Tailscale.
 
+## Tailscale settings on the host
+
+What a host advertises to the tailnet is not in this repo. It is set once by hand and kept
+in tailscaled's own state (`/var/lib/tailscale`), so it survives rebuilds and reboots. On
+birch, after the first login:
+
+```sh
+sudo tailscale set --advertise-exit-node --ssh=false --accept-routes=false
+```
+
+To stop another host advertising: `sudo tailscale set --advertise-exit-node=false` there.
+
 ## Tailscale admin console
 
 The ACL policy is not in this repo. Changes needed:
@@ -44,11 +56,10 @@ The ACL policy is not in this repo. Changes needed:
    its auth key. Tagged devices have key expiry off, which an exit node needs.
 1. **Approve the exit node.** Either Machines > birch > Edit route settings > "Use as exit
    node", or once in the policy: `"autoApprovers": { "exitNode": ["tag:exit-node"] }`.
-1. **Take it off maple**, once birch works as the exit node: delete the
-   `tailscaleExitNode = true;` line (marked `TODO(birch)`) in `system/machines/maple/default.nix`
-   and rebuild maple, which stops it advertising. Also untick "Use as exit node" under
-   Machines > maple > Edit route settings (leave the `172.48.0.0/24` subnet route approved),
-   and pick birch as the exit node on each client device.
+1. **Take it off maple**, once birch works as the exit node: run
+   `sudo tailscale set --advertise-exit-node=false` on maple and untick "Use as exit node"
+   under Machines > maple > Edit route settings (leave its subnet route approved). Then pick
+   birch as the exit node on each client device.
 1. **Tighten the ACLs** so only your own devices reach birch, and only on SSH:
 
    ```jsonc
