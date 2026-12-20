@@ -1,0 +1,137 @@
+# Hardening for the exit node. The shared modules assume a trusted tailnet (every port open
+# on tailscale0, SSH open on every interface); birch assumes the opposite, because the app
+# hosts (maple, ash, bluejay, ...) are the machines most likely to be compromised.
+#
+# The host firewall here and the Tailscale ACLs (admin console, not in this repo) back each
+# other up: the ACLs decide who may reach birch over the tailnet, the firewall makes sure the
+# only thing to reach is SSH and that the LAN is not a way around the ACLs.
+{
+  config,
+  lib,
+  username,
+  ...
+}:
+let
+  tailscaleInterface = config.services.tailscale.interfaceName;
+  sshPorts = config.services.openssh.ports;
+
+  # Destinations an exit-node client must never reach through birch: everything that is not
+  # the public internet. Tailscale's `autogroup:internet` already excludes most of these when
+  # the ACLs are right; this holds even when they are not.
+  privateV4 = [
+    "10.0.0.0/8"
+    "172.16.0.0/12"
+    "192.168.0.0/16"
+    "169.254.0.0/16" # link-local
+    "100.64.0.0/10" # CGNAT / tailnet
+    "172.48.0.0/24" # home LAN that maple advertises as a subnet router (not RFC 1918)
+  ];
+  privateV6 = [
+    "fc00::/7" # unique local
+    "fe80::/10" # link-local
+  ];
+  chain = "exit-no-private";
+  rules =
+    cmd: nets:
+    ''
+      ${cmd} -w -t mangle -N ${chain} 2>/dev/null || true
+      ${cmd} -w -t mangle -F ${chain}
+    ''
+    + lib.concatMapStrings (net: ''
+      ${cmd} -w -t mangle -A ${chain} -d ${net} -j DROP
+    '') nets
+    + ''
+      ${cmd} -w -t mangle -D FORWARD -i ${tailscaleInterface} -j ${chain} 2>/dev/null || true
+      ${cmd} -w -t mangle -A FORWARD -i ${tailscaleInterface} -j ${chain}
+    '';
+  stopRules = cmd: ''
+    ${cmd} -w -t mangle -D FORWARD -i ${tailscaleInterface} -j ${chain} 2>/dev/null || true
+    ${cmd} -w -t mangle -F ${chain} 2>/dev/null || true
+    ${cmd} -w -t mangle -X ${chain} 2>/dev/null || true
+  '';
+in
+{
+  # The rules below are written for the iptables firewall backend.
+  assertions = [
+    {
+      assertion = !config.networking.nftables.enable;
+      message = "birch/hardening.nix: the exit-node forward filter uses iptables; port it before enabling nftables.";
+    }
+  ];
+
+  # ------------------------------- Firewall -------------------------------
+  networking.firewall = {
+    # networking.nix trusts tailscale0 entirely. Here the tailnet only gets SSH.
+    # ("lo" is the NixOS default that mkForce would otherwise drop.)
+    trustedInterfaces = lib.mkForce [ "lo" ];
+    interfaces.${tailscaleInterface}.allowedTCPPorts = sshPorts;
+    # Nothing is opened on the LAN: the app hosts share it, and Tailscale ACLs don't apply
+    # there. (Tailscale's own UDP port stays open for direct connections.)
+    allowPing = false;
+
+    # Exit-node traffic is forwarded, so the INPUT rules above don't cover it. Drop anything
+    # an exit-node client sends to a private destination. This sits in the mangle table
+    # because Tailscale puts its own accept rule at the top of the filter table's FORWARD.
+    extraCommands = rules "iptables" privateV4 + rules "ip6tables" privateV6;
+    extraStopCommands = stopRules "iptables" + stopRules "ip6tables";
+  };
+
+  # --------------------------------- SSH ----------------------------------
+  # Reachable over Tailscale only (ssh.nix opens it everywhere). If Tailscale is down the
+  # way in is the console; the LUKS unlock at boot (`birch-init`, see boot.nix) is a separate
+  # sshd in initrd that only runs the unlock and is not affected.
+  services.openssh = {
+    openFirewall = lib.mkForce false;
+    settings = {
+      PermitRootLogin = lib.mkForce "no";
+      AllowUsers = [ username ];
+      KbdInteractiveAuthentication = false;
+      X11Forwarding = false;
+    };
+  };
+
+  # ------------------------------- Tailscale ------------------------------
+  services.tailscale = {
+    disableTaildrop = true;
+    # Never enabled by the shared config either, but this box must not pick them up by hand:
+    # Tailscale SSH would bypass sshd, and accepted routes would let a subnet router on
+    # another host steer birch's traffic.
+    extraSetFlags = [
+      "--ssh=false"
+      "--accept-routes=false"
+    ];
+  };
+
+  # -------------------------------- Kernel --------------------------------
+  security.protectKernelImage = true; # no kexec, no hibernation
+  boot.kernel.sysctl = {
+    "kernel.kptr_restrict" = 2;
+    "kernel.dmesg_restrict" = 1;
+    "kernel.unprivileged_bpf_disabled" = 1;
+    "net.core.bpf_jit_harden" = 2;
+    "kernel.yama.ptrace_scope" = 1;
+    "kernel.sysrq" = 0;
+
+    # A router that forwards for others should not be steerable by ICMP or source routing.
+    "net.ipv4.conf.all.accept_redirects" = 0;
+    "net.ipv4.conf.default.accept_redirects" = 0;
+    "net.ipv4.conf.all.secure_redirects" = 0;
+    "net.ipv4.conf.default.secure_redirects" = 0;
+    "net.ipv6.conf.all.accept_redirects" = 0;
+    "net.ipv6.conf.default.accept_redirects" = 0;
+    "net.ipv4.conf.all.send_redirects" = 0;
+    "net.ipv4.conf.default.send_redirects" = 0;
+    "net.ipv4.conf.all.accept_source_route" = 0;
+    "net.ipv6.conf.all.accept_source_route" = 0;
+    "net.ipv4.icmp_echo_ignore_broadcasts" = 1;
+    "net.ipv4.tcp_syncookies" = 1;
+  };
+
+  # --------------------------------- Misc ---------------------------------
+  # Only admins talk to the Nix daemon.
+  nix.settings.allowed-users = [ "@wheel" ];
+  # No core dumps on disk (they can hold key material from tailscaled or sshd).
+  systemd.coredump.settings.Coredump.Storage = "none";
+  # nano, perl, rsync and strace are not needed here.
+  environment.defaultPackages = lib.mkForce [ ];
+}

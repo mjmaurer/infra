@@ -10,6 +10,7 @@
 {
 
   imports = [
+    ../../modules/hardware/skylake-mini.nix
     ../../modules/graphics/intel.nix
     ../../modules/graphics/skylake.nix
 
@@ -30,18 +31,8 @@
     # Nightly pg_dump of every database (see modules/postgresql.nix).
     modules.postgresql.backup.enable = true;
 
-    # Firmware is essential for i915 driver
-    hardware.firmware = [ pkgs.linux-firmware ];
-
-    # Intel NIC (retrieve via lspci -k)
-    boot.initrd.availableKernelModules = [ "e1000e" ];
-
-    # TODO: should be exact with these
+    # Wired interfaces, firmware and the NIC's initrd module come from hardware/skylake-mini.nix.
     modules.networking = {
-      wiredInterfaces = [
-        "en*"
-        "eth*"
-      ];
       wirelessInterfaces = [
         "wl*"
       ];
@@ -49,6 +40,8 @@
         enabled = true;
         subnet = "172.48.0.0/24";
       };
+      # The exit node is birch (system/machines/birch). `tailscaleExitNode` stays at its default
+      # (false), so rebuilding maple withdraws the exit-node advertisement it used to carry.
     };
 
     networking = {

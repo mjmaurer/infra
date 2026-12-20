@@ -76,6 +76,28 @@
                 ./system/common/headed-minimal.nix
               ];
             };
+        # Tailscale exit node only: minimal and hardened, no apps (see system/machines/birch).
+        birch =
+          (sys.withConfig {
+            system = "x86_64-linux";
+            derivationName = "birch";
+            tags = [
+              "linux"
+            ];
+          }).mkNixosSystem
+            {
+              homeStateVersion = "26.05";
+              systemStateVersion = "26.05";
+              extraSystemModules = [
+                ./system/machines/birch
+                ./system/common/headless-minimal.nix
+              ];
+              # Headless: the default home modules pull in a desktop (sway, firefox, ...).
+              defaultHomeModules = [
+                ./home-manager/common/nixos.nix
+                ./home-manager/common/headless.nix
+              ];
+            };
         ash =
           (sys.withConfig {
             system = "x86_64-linux";
