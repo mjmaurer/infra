@@ -40,11 +40,6 @@
         enabled = true;
         subnet = "172.48.0.0/24";
       };
-      # TODO(birch): remove this line once birch (system/machines/birch) is installed and
-      # approved as the exit node. Until then maple keeps advertising, as it did by hand
-      # before this option existed, so the tailnet is never without an exit node. Without
-      # the line a rebuild withdraws the advertisement (the option defaults to false).
-      tailscaleExitNode = true;
     };
 
     networking = {
