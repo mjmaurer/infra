@@ -16,6 +16,9 @@ let
   hostname = derivationName;
   isNixOS = !isDarwin;
   tailscaleInterface = "tailscale0"; # Default
+  advertiseRoutesFlags = lib.optionals cfg.tailscaleSubnetRouter.enabled [
+    "--advertise-routes=${cfg.tailscaleSubnetRouter.subnet}"
+  ];
   # Must support DNSSEC
   nameservers = [
     "1.1.1.1#one.one.one.one"
@@ -72,7 +75,17 @@ in
         };
       };
       default = { };
-      description = "Configuration for ensuring the local repository path exists.";
+      description = "Advertise a subnet to the tailnet from this machine.";
+    };
+    # On Admin page, for the machine: approve "Use as exit node" (or auto-approve it for a tag
+    # with `autoApprovers.exitNode` in the ACL policy).
+    tailscaleExitNode = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Advertise this machine as a Tailscale exit node. Applied with `tailscale set` on every
+        activation, so a host with this off stops advertising after its next rebuild.
+      '';
     };
   };
 
@@ -177,11 +190,21 @@ in
             package = pkgs.tailscale;
             openFirewall = true;
             interfaceName = tailscaleInterface;
-            useRoutingFeatures = if cfg.tailscaleSubnetRouter.enabled then "server" else "none";
+            # "server" turns on IP forwarding, which subnet routers and exit nodes both need.
+            useRoutingFeatures =
+              if cfg.tailscaleSubnetRouter.enabled || cfg.tailscaleExitNode then "server" else "none";
             disableTaildrop = lib.mkDefault false;
-            extraUpFlags = lib.optionals cfg.tailscaleSubnetRouter.enabled [
-              "--advertise-routes=${cfg.tailscaleSubnetRouter.subnet}"
-            ];
+            # Only used by the first `tailscale up` (when the auth key is consumed).
+            extraUpFlags =
+              advertiseRoutesFlags ++ lib.optionals cfg.tailscaleExitNode [ "--advertise-exit-node" ];
+            # Re-applied by tailscaled-set.service on every activation, so what a host advertises
+            # follows this config: explicit true/false moves the exit node between hosts with a
+            # rebuild instead of a manual `tailscale set`. Routes advertised by hand on hosts that
+            # are not subnet routers are left alone.
+            extraSetFlags = [
+              "--advertise-exit-node=${lib.boolToString cfg.tailscaleExitNode}"
+            ]
+            ++ advertiseRoutesFlags;
             authKeyFile = if cfg.minimalInstall then null else config.sops.secrets.oneTimeTailscaleAuthKey.path;
           };
           services.fail2ban = lib.mkIf (!cfg.minimalInstall) {
