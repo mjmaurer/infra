@@ -15,7 +15,7 @@ let
   cfg = config.modules.ws;
 
   # Where `ws setup` puts the grants helper (root-owned). Root runs it through sudo.
-  grantsHelper = "/usr/local/libexec/ws-grants-helper";
+  grantsHelper = "/opt/ws/ws-grants-helper";
   # The grants store: only root writes it, through the helper.
   grantsDir = "/var/lib/ws-grants";
 in
