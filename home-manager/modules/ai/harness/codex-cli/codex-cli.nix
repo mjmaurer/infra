@@ -4,10 +4,12 @@
   nix-std,
   pkgs,
   pkgs-latest,
+  isDarwin,
   ...
 }:
 let
   cfg = config.modules.codex-cli;
+  sound = ../../sounds/short_whistle.mp3;
 in
 {
   options.modules.codex-cli = {
@@ -17,9 +19,18 @@ in
   config = lib.mkIf cfg.enable {
     home.packages = [
       pkgs-latest.codex
-      (pkgs.writeShellScriptBin "whistle" ''
-        exec ${../../sounds}/whistle.sh
-      '')
+      (pkgs.writeShellScriptBin "whistle" (
+        if isDarwin then
+          ''
+            ${pkgs.afplay or "/usr/bin/afplay"} ${sound}
+          ''
+        else
+          # Linux has no afplay: PulseAudio's paplay, or nothing on a host without it.
+          ''
+            command -v paplay > /dev/null && paplay ${sound} 2> /dev/null
+            true
+          ''
+      ))
       (pkgs.writeShellScriptBin "codex-agent-setup" ''
         ${builtins.readFile ./setup.sh}
       '')

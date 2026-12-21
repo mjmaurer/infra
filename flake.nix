@@ -41,14 +41,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # The ws orchestrator engine (private). Only its NixOS host module, the root-owned grants
-    # helper and the Codex hook file come from here; ws itself is installed outside Nix.
-    # The lock file pins the commit: `nix flake update ws` + a rebuild picks up a newer one.
-    ws = {
-      url = "git+ssh://git@github.com/mjmaurer/workstreams.git";
-      flake = false;
-    };
-
     # Build our own wsl
     # https://github.com/dmadisetti/.dots/blob/template/flake.nix
     # nixos-wsl.url = github:nix-community/NixOS-WSL;
@@ -82,8 +74,6 @@
               extraSystemModules = [
                 ./system/machines/maple
                 ./system/common/headed-minimal.nix
-                # Imported here because `inputs` is not passed to modules.
-                "${inputs.ws}/nix/ws-host.nix"
               ];
             };
         # Tailscale exit node only: minimal and hardened, no apps (see system/machines/birch).

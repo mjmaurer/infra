@@ -1,12 +1,5 @@
-# One-time host setup for `ws`, the orchestrator engine (github.com/mjmaurer/workstreams,
-# private). The module itself comes from that repository (see `ws` in flake.nix); what it
-# installs and why is in its nix/README.md. Summary: bubblewrap, uv and a system Python, the
-# root-owned grants helper with its sudo rule (password every time), /etc/codex/hooks.json,
-# user services for Herdr, the ws daemon and a nightly backup (with linger), and an ntfy server
-# for phone notifications on port 8080 (tailnet only).
-#
-# Deliberately not in Nix: `ws` itself (`uv tool install`, `ws self update`), Herdr
-# (~/.local/bin/herdr), the agent logins, and ~/.config/ws/config.toml.
+# One-time host setup for `ws`, the orchestrator engine: see ../../modules/ws for what it
+# installs and what stays outside Nix.
 {
   config,
   pkgs,
@@ -16,6 +9,8 @@
   ...
 }:
 {
+  imports = [ ../../modules/ws ];
+
   modules.ws = {
     enable = true;
     user = username;
@@ -26,8 +21,6 @@
       pkgs-latest.codex
       pkgs.nodejs
     ];
-    # pg_hba.conf is owned by modules/postgresql.nix, which now uses peer auth itself.
-    postgres.peerAuth = false;
     # Not chosen yet. Until it is set the backup stays on maple and a rebuild warns.
     # backup.target = "willow:backups/ws-maple";
     # backup.sshKeyFile = config.sops.secrets.wsBackupSshKey.path;

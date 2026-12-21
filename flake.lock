@@ -357,8 +357,7 @@
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_2",
         "nixpkgs-latest": "nixpkgs-latest",
-        "sops-nix": "sops-nix",
-        "ws": "ws"
+        "sops-nix": "sops-nix"
       }
     },
     "sops-nix": {
@@ -430,22 +429,6 @@
         "owner": "numtide",
         "repo": "treefmt-nix",
         "type": "github"
-      }
-    },
-    "ws": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797806788,
-        "narHash": "sha256-EPv/jqlcNEgve1qcICZNVjD39e37veJFEBRoo30CTKM=",
-        "ref": "refs/heads/main",
-        "rev": "105063f67789b39b909f9779309970843ffba526",
-        "revCount": 13,
-        "type": "git",
-        "url": "ssh://git@github.com/mjmaurer/workstreams.git"
-      },
-      "original": {
-        "type": "git",
-        "url": "ssh://git@github.com/mjmaurer/workstreams.git"
       }
     }
   },

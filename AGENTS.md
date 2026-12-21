@@ -7,6 +7,8 @@ Follow these rules when modifying code.
 - Use type annotations wherever possible
 - Prioritize *clarity, simplicity, maintainability and robustness*.
 - Strive to make code easy to test.
+- Modules used on both macOS and Linux: branch per platform (e.g. `isDarwin`) instead of replacing one platform's config with a shared one. Only where both are definitely relevant.
+- Don't depend on private GitHub repos (flake inputs, fetches): keep what a host needs in this repo.
 
 ## DEPENDENCIES
 
