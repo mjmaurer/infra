@@ -37,7 +37,9 @@ in
     authentication = lib.mkOption {
       type = lib.types.str;
       default = lib.concatStringsSep "\n" [
-        "local all all                              trust"
+        # peer: over the Unix socket a system user can only be the role of the same name
+        # (`sudo -u postgres psql`). With `trust` any local process could be any role.
+        "local all all                              peer"
         "host  all all 127.0.0.1/32                 scram-sha-256"
         "host  all all ::1/128                      scram-sha-256"
         "host  all all ${config.modules.networking.tailscaleIPRange} scram-sha-256"
