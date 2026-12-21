@@ -18,7 +18,7 @@ in
     home.packages = [
       pkgs-latest.codex
       (pkgs.writeShellScriptBin "whistle" ''
-        ${pkgs.afplay or "/usr/bin/afplay"} ${../../sounds/short_whistle.mp3}
+        exec ${../../sounds}/whistle.sh
       '')
       (pkgs.writeShellScriptBin "codex-agent-setup" ''
         ${builtins.readFile ./setup.sh}
