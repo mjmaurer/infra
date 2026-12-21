@@ -35,9 +35,11 @@
   // Don't use servers in project's mcp.json by default
   "enableAllProjectMcpServers": false,
   "env": {
+    // DISABLE_TELEMETRY is set by the `cl` wrapper (claude.nix), not here.
+    // It also turns off feature-flag fetching, and this file is read by the
+    // Claude desktop app too, which then refuses sessions started from a project.
     "DISABLE_AUTOUPDATER": "1",
-    "DISABLE_ERROR_REPORTING": "1",
-    "DISABLE_TELEMETRY": "1"
+    "DISABLE_ERROR_REPORTING": "1"
   },
   "hooks": {
     "Notification": [
