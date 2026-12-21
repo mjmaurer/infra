@@ -366,6 +366,16 @@ If there are any error messages at all during a build / rebuild, it could cause 
 
 ## NixOS
 
+### Tailscale: Connected but Unreachable (Dropped Tags)
+
+If a host shows as connected in Tailscale but SSH (or anything else) just hangs, check whether it lost its tags. Re-authenticating with `tailscale up --reset`, or with an interactive login that doesn't pass tags, makes the node owned by your user instead of tagged, so the ACL grants that target the tag stop applying.
+
+Always re-auth with the tags:
+
+```
+sudo tailscale up --reset --force-reauth --advertise-tags=tag:<tag>
+```
+
 ### Stale Mounts
 
 When changing fileSystems, this might appear as `(file not found "*.mount")`.
