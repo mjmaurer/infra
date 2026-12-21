@@ -1,5 +1,5 @@
-# One-time host setup for `ws`, the orchestrator engine: see ../../modules/ws for what it
-# installs and what stays outside Nix.
+# What maple provides for `ws`, the orchestrator engine: see ../../modules/ws. After a
+# rebuild, `ws setup` installs the parts that come from ws itself.
 {
   config,
   pkgs,
@@ -21,9 +21,6 @@
       pkgs-latest.codex
       pkgs.nodejs
     ];
-    # Not chosen yet. Until it is set the backup stays on maple and a rebuild warns.
-    # backup.target = "willow:backups/ws-maple";
-    # backup.sshKeyFile = config.sops.secrets.wsBackupSshKey.path;
   };
 
   # Codex is off by default (home-manager/common/headless.nix); ws uses it as reviewer.
