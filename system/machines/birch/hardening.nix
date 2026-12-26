@@ -45,7 +45,13 @@ let
   # the NixOS firewall chain (nixos-fw) is consulted.
   forwardChain = "exit-no-private";
   inputChain = "tailnet-ssh-only";
-  forwardRules = nets: lib.concatMapStrings (net: "-A ${forwardChain} -d ${net} -j DROP\n") nets;
+  # Replies to connections that started on this side pass (e.g. a container on the podman
+  # bridge calling a tailnet host); an exit-node client's first packet to a private address is
+  # never part of an established connection, so it is still dropped.
+  forwardRules =
+    nets:
+    "-A ${forwardChain} -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN\n"
+    + lib.concatMapStrings (net: "-A ${forwardChain} -d ${net} -j DROP\n") nets;
   # What the tailnet may reach on birch itself: sshd, the app ports, and replies to
   # connections birch opened.
   # (Exit-node DNS and other peer API traffic is handled inside tailscaled, not by the kernel.)
