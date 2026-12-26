@@ -63,7 +63,9 @@ mount $BOOT_PARTITION /mnt/boot
 
 echo "GENERATING..."
 
-git clone https://github.com/mjmaurer/infra /mnt/etc/nixos
+# The repo is not cloned here: the live ISO has no credentials for it. Copy it from the
+# machine you are installing from, e.g. `rsync -a ~/infra/ root@live-iso:/mnt/etc/nixos/`.
+mkdir -p /mnt/etc/nixos
 nixos-generate-config --show-hardware-config --root /mnt >> /mnt/etc/nixos/hardware-configuration.nix
 
-echo "DONE! Check hardware-configuration.nix before continuing"
+echo "DONE! Copy the infra repo to /mnt/etc/nixos, then check hardware-configuration.nix before continuing"
