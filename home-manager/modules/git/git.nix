@@ -12,18 +12,12 @@ let
   email = "mjmaurer777@gmail.com";
 
   infraUrl = "https://github.com/mjmaurer/infra";
-  # Fetches of the infra repo are rewritten to this URL (see `url.*.insteadOf` below), so the
-  # read-only token is only ever offered for fetch / pull / clone. Pushes keep the plain URL
-  # and authenticate however they did before.
+  # Fetch-only URL, so the read-only token is never offered for a push.
   infraFetchUrl = "https://x-access-token@github.com/mjmaurer/infra";
 
-  # Hosts that have the shared read-only token (sops secret `infraRepoReadToken`, see
-  # system/modules/sops/common-secrets/infra-repo-secrets.nix).
   hasInfraToken = mylib.sops.hasSopsSecret "infraRepoReadToken" osConfig;
 
-  # Git credential helper. The token is read from the sops-managed file at run time and
-  # handed to git on stdout: it never enters the Nix store, a command line or a log.
-  # A missing or unreadable file makes git give up on this fetch (`quit`) instead of prompting.
+  # Reads the token at run time (never in the store). `quit` stops git from prompting.
   infraCredentialHelper = pkgs.writeShellScript "git-credential-infra-read" ''
     [ "''${1:-}" = get ] || exit 0
     token_file=${
@@ -39,8 +33,7 @@ let
     IFS= read -r token < "$token_file" || true
     printf 'username=x-access-token\npassword=%s\n' "$token"
   '';
-  # The empty first entry drops the helpers configured for all of github.com (the credential
-  # manager), so they are never asked about this read-only URL.
+  # The empty entry resets the helper list (no credential manager for this URL).
   infraCredential = {
     helper = [
       ""
@@ -145,7 +138,6 @@ in
           credentialStore = lib.mkIf (cfg.credentialStore != "") cfg.credentialStore;
           "https://github.com".username = "mjmaurer";
         }
-        # A credential section with a path only matches that exact path.
         // lib.optionalAttrs hasInfraToken {
           "${infraFetchUrl}.git" = infraCredential;
         };
@@ -154,11 +146,10 @@ in
         diff.tool = "vscode";
         difftool.vscode.cmd = "$VSCODE --wait --diff $LOCAL $REMOTE";
         push.autoSetupRemote = true;
-        # insteadOf is a plain prefix match, so only the `.git` spelling is rewritten: without
-        # the suffix it would also catch any other repo whose name starts with "infra".
+        # `.git` suffix: insteadOf is a prefix match and would also catch `infra-*` repos.
         url = lib.mkIf hasInfraToken {
           "${infraFetchUrl}.git".insteadOf = "${infraUrl}.git";
-          # A matching pushInsteadOf stops insteadOf from applying to pushes.
+          # Stops insteadOf from applying to pushes.
           "${infraUrl}.git".pushInsteadOf = "${infraUrl}.git";
         };
       };
@@ -197,8 +188,7 @@ in
       '';
     };
 
-    # Never fatal: a failed clone (no network yet, or no access to the private repo) must not
-    # stop the rest of the activation. Prompts are off because nobody is there to answer them.
+    # A failed clone must not abort the rest of the activation.
     home.activation.cloneInfra = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       if [ ! -d "$HOME/infra/.git" ]; then
         echo "Cloning infra..."

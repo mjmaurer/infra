@@ -63,8 +63,7 @@ mount $BOOT_PARTITION /mnt/boot
 
 echo "GENERATING..."
 
-# The repo is not cloned here: the live ISO has no credentials for it. Copy it from the
-# machine you are installing from, e.g. `rsync -a ~/infra/ root@live-iso:/mnt/etc/nixos/`.
+# No clone (private repo): `rsync -a ~/infra/ root@live-iso:/mnt/etc/nixos/` from your machine.
 mkdir -p /mnt/etc/nixos
 nixos-generate-config --show-hardware-config --root /mnt >> /mnt/etc/nixos/hardware-configuration.nix
 
