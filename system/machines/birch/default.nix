@@ -18,11 +18,14 @@
   ];
 
   config = {
-    # PLACEHOLDER: ./secrets.yaml does not exist yet, and birch does not build until it does
-    # (see README.md). It holds a one-time, pre-approved auth key tagged `tag:exit-node`.
+    # A one-time, pre-approved Tailscale auth key, used on first boot only.
     sops.secrets.oneTimeTailscaleAuthKey = {
       sopsFile = ./secrets.yaml;
     };
+
+    # The root disk is NVMe (maple's is SATA), so initrd needs the driver to find it. Stated
+    # here so it does not depend on what hardware-configuration.nix was generated with.
+    boot.initrd.availableKernelModules = [ "nvme" ];
 
     modules.networking = {
       # Wired only (interfaces come from hardware/skylake-mini.nix): no wpa_supplicant.

@@ -7,11 +7,8 @@
   ];
 
   config = {
-    # PLACEHOLDER: replace before installing. On birch (booted from the live ISO) run
-    #   ls -l /dev/disk/by-id/
-    # and use the `wwn-0x...` (or `nvme-eui....`) entry of the whole disk, not a `-partN` one.
-    # Disko wipes whatever this points at, so the fake ID is deliberate: the install fails
-    # instead of formatting the wrong disk.
-    modules.disko-common.mainDiskId = "/dev/disk/by-id/REPLACE-ME-birch-main-disk";
+    # The internal NVMe drive. `ls -l /dev/disk/by-id/` lists it; use the whole-disk entry,
+    # not a `-partN` one.
+    modules.disko-common.mainDiskId = "/dev/disk/by-id/nvme-eui.002538b871b34b69";
   };
 }
