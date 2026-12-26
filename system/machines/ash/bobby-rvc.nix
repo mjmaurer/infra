@@ -39,10 +39,9 @@ in
     # Reachable from maple over Tailscale (tailscale0 is a trusted interface).
     ports = [ "${toString port}:${toString port}" ];
     volumes = [ "${stateDir}/voices:/voices:ro" ];
-    extraOptions = [
-      "--replace"
-      "--device=nvidia.com/gpu=all"
-    ];
+    # No "--replace": ash runs Docker (modules.virt.withDocker), which has no such flag; the
+    # unit already removes any old container before starting.
+    extraOptions = [ "--device=nvidia.com/gpu=all" ];
   };
 
   modules.containerUpdater.containers = [ "bobby-rvc" ];
