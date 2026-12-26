@@ -227,7 +227,7 @@ Create or rotate the token:
 If the token has already expired, hosts cannot pull the commit that carries the new one. Copy the repo over SSH from a machine that has it instead, then rebuild:
 
 ```sh
-rsync -a --delete --exclude .direnv ~/infra/ <host>:infra/
+rsync -a --exclude .direnv ~/infra/ <host>:infra/
 ```
 
 ### Everything else (Macs, a brand new machine)
