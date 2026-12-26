@@ -123,8 +123,6 @@ You should likely [update Homebrew packages](#homebrew-updates) next.
 
 ### Installing Minimal Darwin system without OS config
 
-Clone the repo first (see [Private Repo Access](#private-repo-access)), then:
-
 ```
 HOST="my-hostname" USERNAME="username" nix run nix-darwin -- switch --flake ~/infra#default --impure
 ```
@@ -196,8 +194,6 @@ curl -fsSL https://raw.githubusercontent.com/mjmaurer/infra/main/scripts/install
 
 Run with `--help` for all flags. Git and SSH install as drop-in (include directives) by default.
 
-**NOTE:** The installer and the release it downloads are served by this repo without a login, so they only work while the repo is public.
-
 # Implementation Notes
 
 ## Updating
@@ -208,31 +204,12 @@ This will update the flake inputs (e.g. nixpkgs, home-manager, etc).
 
 ## Private Repo Access
 
-Nothing a machine does to boot, unlock its disk, accept SSH or rebuild needs GitHub to serve this repo: installs run from the checkout on the machine you install from, and rebuilds use the local `~/infra`. Only `git clone` / `git pull` of this repo need access to it.
+NixOS hosts pull this repo with a shared read-only token, `infraRepoReadToken` in `system/modules/sops/vault/nixos-host.yaml`. To set or replace it:
 
-### NixOS hosts: shared read-only token
+1. Create a fine-grained GitHub token: only `mjmaurer/infra`, `Contents: Read-only`.
+1. `sops system/modules/sops/vault/nixos-host.yaml` and set `infraRepoReadToken: <token>`. Commit, push, then pull and rebuild each host.
 
-Every NixOS host pulls with one fine-grained GitHub token, stored as `infraRepoReadToken` in `system/modules/sops/vault/nixos-host.yaml` (all NixOS hosts can already decrypt that file, so a new host gets the token on first boot once it is in `&linux-hosts`). A git credential helper (`home-manager/modules/git/git.nix`) reads it at run time, for fetches of this repo only. Pushes are untouched. The module turns itself on once the key is in the vault file.
-
-Create or rotate the token:
-
-1. GitHub -> Settings -> Developer settings -> Personal access tokens -> Fine-grained tokens -> Generate new token.
-   - Repository access: `Only select repositories` -> `mjmaurer/infra`
-   - Permissions: Repository -> `Contents: Read-only` (`Metadata: Read-only` is added automatically). Nothing else.
-   - Expiration: your call. With an expiry, every host stops pulling on that day until the token is rotated.
-1. On a machine with your GPG key: `sops system/modules/sops/vault/nixos-host.yaml`, then add or replace the line `infraRepoReadToken: <token>`.
-1. Commit, push, then pull and rebuild each host (`nrb`).
-1. Check on a host: `git -C ~/infra remote -v` shows `x-access-token@` on the fetch line only, and `git -C ~/infra pull` works. The token is only used for a remote spelled exactly `https://github.com/mjmaurer/infra.git` (what the automatic clone uses); fix a remote without the `.git` suffix with `git -C ~/infra remote set-url origin https://github.com/mjmaurer/infra.git`.
-
-If the token has already expired, hosts cannot pull the commit that carries the new one. Copy the repo over SSH from a machine that has it instead, then rebuild:
-
-```sh
-rsync -a --exclude .direnv ~/infra/ <host>:infra/
-```
-
-### Everything else (Macs, a brand new machine)
-
-Sign in to GitHub as yourself. `git clone https://github.com/mjmaurer/infra.git ~/infra` asks the credential manager, or use SSH with the Yubikey (`git clone git@github.com:mjmaurer/infra.git ~/infra`). The first rebuild tries to clone `~/infra` for you and only prints a warning if it cannot.
+If the old token already expired, hosts can't pull the new one: `rsync -a ~/infra/ <host>:infra/` from a machine that has it, then rebuild.
 
 ## Updating Filesystem with Disko
 
