@@ -14,6 +14,7 @@
 
     ./hardware-configuration.nix
     ./disko.nix
+    ./disko-patches/data1.nix
     ./hardening.nix
   ];
 
