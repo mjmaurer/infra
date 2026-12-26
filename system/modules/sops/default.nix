@@ -22,6 +22,7 @@ in
     ./common-secrets/postgresql-secrets.nix
     ./common-secrets/ghcr-secrets.nix
     ./common-secrets/arr-secrets.nix
+    ./common-secrets/infra-repo-secrets.nix
 
     ./module-secrets/llm-cli-sops.nix
     ./module-secrets/shell-sops.nix

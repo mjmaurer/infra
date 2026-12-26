@@ -3,11 +3,43 @@
   config,
   pkgs,
   pkgs-latest,
+  mylib,
+  osConfig ? null,
   ...
 }:
 let
   cfg = config.modules.git;
   email = "mjmaurer777@gmail.com";
+
+  infraUrl = "https://github.com/mjmaurer/infra";
+  # Fetch-only URL, so the read-only token is never offered for a push.
+  infraFetchUrl = "https://x-access-token@github.com/mjmaurer/infra";
+
+  hasInfraToken = mylib.sops.hasSopsSecret "infraRepoReadToken" osConfig;
+
+  # Reads the token at run time (never in the store). `quit` stops git from prompting.
+  infraCredentialHelper = pkgs.writeShellScript "git-credential-infra-read" ''
+    [ "''${1:-}" = get ] || exit 0
+    token_file=${
+      lib.escapeShellArg (
+        if hasInfraToken then mylib.sops.sopsSecretPath "infraRepoReadToken" osConfig else ""
+      )
+    }
+    if [ ! -r "$token_file" ] || [ ! -s "$token_file" ]; then
+      echo "infra: read token not available at $token_file (see README, 'Private Repo Access')" >&2
+      echo "quit=true"
+      exit 0
+    fi
+    IFS= read -r token < "$token_file" || true
+    printf 'username=x-access-token\npassword=%s\n' "$token"
+  '';
+  # The empty entry resets the helper list (no credential manager for this URL).
+  infraCredential = {
+    helper = [
+      ""
+      "${infraCredentialHelper}"
+    ];
+  };
 in
 {
   options.modules.git = {
@@ -105,12 +137,21 @@ in
           cacheOptions = "--timeout 86400";
           credentialStore = lib.mkIf (cfg.credentialStore != "") cfg.credentialStore;
           "https://github.com".username = "mjmaurer";
+        }
+        // lib.optionalAttrs hasInfraToken {
+          "${infraFetchUrl}.git" = infraCredential;
         };
         # merge.tool = "vscode";
         # mergetool.vscode.cmd = "code --wait --merge $REMOTE $LOCAL $BASE $MERGED";
         diff.tool = "vscode";
         difftool.vscode.cmd = "$VSCODE --wait --diff $LOCAL $REMOTE";
         push.autoSetupRemote = true;
+        # `.git` suffix: insteadOf is a prefix match and would also catch `infra-*` repos.
+        url = lib.mkIf hasInfraToken {
+          "${infraFetchUrl}.git".insteadOf = "${infraUrl}.git";
+          # Stops insteadOf from applying to pushes.
+          "${infraUrl}.git".pushInsteadOf = "${infraUrl}.git";
+        };
       };
     };
 
@@ -147,10 +188,15 @@ in
       '';
     };
 
-    home.activation.cloneInfra = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    # A failed clone must not abort the rest of the activation.
+    home.activation.cloneInfra = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       if [ ! -d "$HOME/infra/.git" ]; then
         echo "Cloning infra..."
-        ${pkgs.git}/bin/git clone https://github.com/mjmaurer/infra.git "$HOME/infra"
+        if ! GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never \
+          ${pkgs.git}/bin/git clone ${infraUrl}.git "$HOME/infra"; then
+          echo "WARNING: could not clone infra to ~/infra. Rebuild again once this machine has" >&2
+          echo "network and access to the repo, or clone it by hand (see README, 'Private Repo Access')." >&2
+        fi
       fi
     '';
   };

@@ -124,7 +124,7 @@ You should likely [update Homebrew packages](#homebrew-updates) next.
 ### Installing Minimal Darwin system without OS config
 
 ```
-HOST="my-hostname" USERNAME="username" nix run nix-darwin -- switch --flake github:mjmaurer/infra/main#default --impure
+HOST="my-hostname" USERNAME="username" nix run nix-darwin -- switch --flake ~/infra#default --impure
 ```
 
 ### Homebrew Package Updates
@@ -201,6 +201,15 @@ Run with `--help` for all flags. Git and SSH install as drop-in (include directi
 Go to this repo and run `nix flake update`.
 
 This will update the flake inputs (e.g. nixpkgs, home-manager, etc).
+
+## Private Repo Access
+
+NixOS hosts pull this repo with a shared read-only token, `infraRepoReadToken` in `system/modules/sops/vault/nixos-host.yaml`. To set or replace it:
+
+1. Create a fine-grained GitHub token: only `mjmaurer/infra`, `Contents: Read-only`.
+1. `sops system/modules/sops/vault/nixos-host.yaml` and set `infraRepoReadToken: <token>`. Commit, push, then pull and rebuild each host.
+
+If the old token already expired, hosts can't pull the new one: `rsync -a ~/infra/ <host>:infra/` from a machine that has it, then rebuild.
 
 ## Updating Filesystem with Disko
 
