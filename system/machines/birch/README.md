@@ -29,9 +29,9 @@ Follow the root README (`Pre-Install` and `Install: NixOS`). The birch-specific 
    and one passphrase entry at boot unlocks both. The SSD is optional at boot: without it
    birch still comes up, with `/data` empty. To add the SSD to a birch that was installed
    without it, run `sudo ./system/machines/birch/disko-patches/data1.sh` there, then rebuild.
-1. **Hardware config.** `hardware-configuration.nix` is a copy of maple's. The
-   `--generate-hardware-config` flag of the nixos-anywhere command in the root README
-   overwrites it with birch's own; commit the result.
+1. **Hardware config.** `hardware-configuration.nix` is birch's own, generated during the
+   install. A reinstall with the `--generate-hardware-config` flag of the nixos-anywhere
+   command in the root README overwrites it; commit the result.
 1. **Check while on the live ISO** that the NIC still uses `e1000e`
    (`lspci -k | grep -iA8 ethernet`) and that the interface is named `en*` or `eth*`
    (`networkctl list`). Both are assumed by `system/modules/hardware/skylake-mini.nix`.
