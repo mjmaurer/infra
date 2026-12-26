@@ -59,7 +59,13 @@ in
     '';
   };
 
-  sops.templates."maple-caddy.env" = {
+  # Reached over Tailscale only (see hardening.nix). The certificate comes from a DNS
+  # challenge, so port 80 is not needed.
+  networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = [
+    443
+  ];
+
+  sops.templates."birch-caddy.env" = {
     content = ''
       CLOUDFLARE_API_TOKEN=${config.sops.placeholder.cloudflareDnsApiToken}
     '';
@@ -69,6 +75,6 @@ in
   };
 
   systemd.services.caddy.serviceConfig.EnvironmentFile = [
-    config.sops.templates."maple-caddy.env".path
+    config.sops.templates."birch-caddy.env".path
   ];
 }

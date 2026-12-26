@@ -1,10 +1,15 @@
-# Hardening for the exit node. The shared modules assume a trusted tailnet (every port open
-# on tailscale0, SSH open on every interface); birch assumes the opposite, because the app
-# hosts (maple, ash, bluejay, ...) are the machines most likely to be compromised.
+# Hardening for birch. The shared modules assume a trusted tailnet (every port open on
+# tailscale0, SSH open on every interface); birch opens only what is listed: SSH, plus the
+# ports its app modules add to networking.firewall.interfaces.tailscale0.allowedTCPPorts
+# (bobby.nix, openwebui.nix). Postgres and anything else that binds every address stays
+# unreachable from other machines.
 #
 # The host firewall here and the Tailscale ACLs (admin console, not in this repo) back each
 # other up: the ACLs decide who may reach birch over the tailnet, the firewall makes sure the
-# only thing to reach is SSH and that the LAN is not a way around the ACLs.
+# only things to reach are the listed ports and that the LAN is not a way around the ACLs.
+#
+# The forwarding filter matters when birch is used as an exit node (turned on by hand, see
+# README.md): other devices' internet traffic then passes through this box.
 {
   config,
   lib,
@@ -14,6 +19,11 @@
 let
   tailscaleInterface = config.services.tailscale.interfaceName;
   sshPorts = config.services.openssh.ports;
+  # Every TCP port the NixOS firewall would allow on tailscale0: SSH (set below) and whatever
+  # the app modules add.
+  tailnetPorts =
+    lib.unique
+      config.networking.firewall.interfaces.${tailscaleInterface}.allowedTCPPorts;
 
   # Destinations an exit-node client must never reach through birch: everything that is not
   # the public internet. Tailscale's `autogroup:internet` already excludes most of these when
@@ -36,14 +46,15 @@ let
   forwardChain = "exit-no-private";
   inputChain = "tailnet-ssh-only";
   forwardRules = nets: lib.concatMapStrings (net: "-A ${forwardChain} -d ${net} -j DROP\n") nets;
-  # What the tailnet may reach on birch itself: sshd, and replies to connections birch opened.
+  # What the tailnet may reach on birch itself: sshd, the app ports, and replies to
+  # connections birch opened.
   # (Exit-node DNS and other peer API traffic is handled inside tailscaled, not by the kernel.)
   inputRules = ''
     -A ${inputChain} -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
   ''
   + lib.concatMapStrings (port: ''
     -A ${inputChain} -p tcp --dport ${toString port} -j RETURN
-  '') sshPorts
+  '') tailnetPorts
   + ''
     -A ${inputChain} -j DROP
   '';
@@ -79,7 +90,8 @@ in
 
   # ------------------------------- Firewall -------------------------------
   networking.firewall = {
-    # networking.nix trusts tailscale0 entirely. Here the tailnet only gets SSH.
+    # networking.nix trusts tailscale0 entirely. Here the tailnet only gets SSH and the
+    # ports the app modules list for this interface.
     # ("lo" is the NixOS default that mkForce would otherwise drop.)
     trustedInterfaces = lib.mkForce [ "lo" ];
     interfaces.${tailscaleInterface}.allowedTCPPorts = sshPorts;
@@ -87,8 +99,8 @@ in
     # there. (Tailscale's own UDP port stays open for direct connections.)
     allowPing = false;
 
-    # 1. Only SSH from the tailnet. The `interfaces` rule above is what nixos-fw would allow,
-    #    but Tailscale's accept rule runs first, so the limit is enforced here.
+    # 1. Only the listed ports from the tailnet. The `interfaces` rules are what nixos-fw
+    #    would allow, but Tailscale's accept rule runs first, so the limit is enforced here.
     # 2. Exit-node traffic is forwarded, so INPUT rules don't cover it: drop anything an
     #    exit-node client sends to a private destination.
     extraCommands =

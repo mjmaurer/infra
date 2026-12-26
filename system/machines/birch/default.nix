@@ -1,9 +1,8 @@
-# birch: the tailnet's exit node, and nothing else.
+# birch: the home app server (Bobby, Postgres, Open WebUI), headless and hardened.
 #
-# Same hardware as maple, but no containers, no app services and no desktop. It is kept
-# separate from the app hosts on purpose: other devices send their internet traffic through
-# this box, so it should not also run internet-facing or third-party code. See README.md in
-# this directory for the install steps and the Tailscale admin-console changes.
+# Same hardware as maple. Only SSH and the app ports are reachable, and only over Tailscale
+# (hardening.nix). It can also act as the tailnet's exit node, which is switched on by hand
+# for as long as it is needed. See README.md in this directory.
 {
   lib,
   ...
@@ -16,6 +15,11 @@
     ./disko.nix
     ./disko-patches/data1.nix
     ./hardening.nix
+
+    ../../modules/virtualisation.nix
+    ../../modules/postgresql.nix
+    ./openwebui.nix
+    ./bobby.nix
   ];
 
   config = {
@@ -23,6 +27,9 @@
     sops.secrets.oneTimeTailscaleAuthKey = {
       sopsFile = ./secrets.yaml;
     };
+
+    # Nightly pg_dump of every database (see modules/postgresql.nix).
+    modules.postgresql.backup.enable = true;
 
     # The root disk is NVMe (maple's is SATA), so initrd needs the driver to find it. Stated
     # here so it does not depend on what hardware-configuration.nix was generated with.

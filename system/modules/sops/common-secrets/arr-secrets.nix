@@ -1,5 +1,5 @@
 # Shared *arr API keys (`radarrApiKey`, `sonarrApiKey`). willow runs Radarr/Sonarr; other hosts'
-# apps (e.g. Bobby on maple) call them. Enabled by whatever uses a key. Recipients: `&arr` in
+# apps (e.g. Bobby on birch) call them. Enabled by whatever uses a key. Recipients: `&arr` in
 # .sops.yaml.
 {
   config,

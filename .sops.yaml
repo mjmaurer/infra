@@ -34,7 +34,7 @@ keys:
   - &nas-access
     - *ash
   - &cloudflare
-    - *maple
+    - *birch
     - *bluejay
     - *dove
   - &garage
@@ -43,18 +43,18 @@ keys:
     - *willow
     - *maple
   - &postgresql
-    - *maple
+    - *birch
   # Shared container registry pull token (private ghcr.io images)
   - &ghcr
-    - *maple
+    - *birch
     - *ash
-  # Shared *arr API keys (willow runs the apps; maple's Bobby calls Radarr)
+  # Shared *arr API keys (willow runs the apps; birch's Bobby calls Radarr)
   - &arr
     - *willow
-    - *maple
+    - *birch
   # Hosts that fetch app secrets from Bitwarden (modules.appSecrets)
   - &app-secrets
-    - *maple
+    - *birch
 
 creation_rules:
   # --------------------------------- Notes --------------------------------- #

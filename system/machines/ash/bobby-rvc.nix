@@ -1,6 +1,6 @@
 # Bobby's voice service (Applio RVC + audio-separator) on ash's GPU.
 # Image: ghcr.io/mjmaurer/bobby-rvc, built by https://github.com/mjmaurer/bobby-bot.
-# The bots run on maple (system/machines/maple/bobby.nix) and call http://ash:8001 over
+# The bots run on birch (system/machines/birch/bobby.nix) and call http://ash:8001 over
 # Tailscale. Follows :prod; modules.containerUpdater restarts it when that tag moves.
 #
 # Pulls with the shared `ghcrToken` (modules.ghcr-secrets, vault/ghcr.yaml): bobby-bot's images
@@ -36,7 +36,7 @@ in
       passwordFile = config.sops.secrets.ghcrToken.path;
     };
     autoRemoveOnStop = true;
-    # Reachable from maple over Tailscale (tailscale0 is a trusted interface).
+    # Reachable from birch over Tailscale (tailscale0 is a trusted interface).
     ports = [ "${toString port}:${toString port}" ];
     volumes = [ "${stateDir}/voices:/voices:ro" ];
     # No "--replace": ash runs Docker (modules.virt.withDocker), which has no such flag; the

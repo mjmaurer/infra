@@ -62,10 +62,6 @@
             derivationName = "maple";
             tags = [
               "linux"
-              "garage"
-              "cloudflare"
-              "duplicacy"
-              "postgresql"
             ];
           }).mkNixosSystem
             {
@@ -76,13 +72,16 @@
                 ./system/common/headed-minimal.nix
               ];
             };
-        # Tailscale exit node only: minimal and hardened, no apps (see system/machines/birch).
+        # Home app server: Bobby, Postgres, Open WebUI. Headless and hardened (see
+        # system/machines/birch).
         birch =
           (sys.withConfig {
             system = "x86_64-linux";
             derivationName = "birch";
             tags = [
               "linux"
+              "cloudflare"
+              "postgresql"
             ];
           }).mkNixosSystem
             {
