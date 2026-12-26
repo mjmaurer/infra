@@ -24,8 +24,11 @@ Follow the root README (`Pre-Install` and `Install: NixOS`). The birch-specific 
    pre-approved, with the tag the tailnet policy uses for servers. Then
    `sops system/machines/birch/secrets.yaml` and add `oneTimeTailscaleAuthKey: tskey-auth-...`.
    birch does not build until this file exists.
-1. **Disk ID.** Set in `disko.nix` (the internal NVMe drive). If the disk is ever replaced,
-   boot the live ISO, run `ls -l /dev/disk/by-id/` and use the new whole-disk entry.
+1. **Disks.** Both are set: the internal NVMe (root, `disko.nix`) and the 2TB SATA SSD
+   (`/data`, `disko-patches/data1.nix`). The install formats both with the same passphrase,
+   and one passphrase entry at boot unlocks both. The SSD is optional at boot: without it
+   birch still comes up, with `/data` empty. To add the SSD to a birch that was installed
+   without it, run `sudo ./system/machines/birch/disko-patches/data1.sh` there, then rebuild.
 1. **Hardware config.** `hardware-configuration.nix` is a copy of maple's. The
    `--generate-hardware-config` flag of the nixos-anywhere command in the root README
    overwrites it with birch's own; commit the result.
