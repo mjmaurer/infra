@@ -16,7 +16,7 @@ What the hardening does:
 
 Follow the root README (`Pre-Install` and `Install: NixOS`). The birch-specific parts:
 
-1. **Host keys and sops.** `nix develop ".#new-host"` (answer yes to initrd keys and the LUKS
+1. **Host keys and sops.** `nix develop ".#new-host" --option experimental-features "nix-command flakes"` (answer yes to initrd keys and the LUKS
    key). In `.sops.yaml`, uncomment the three `birch` blocks and paste the age key it prints.
    Then let birch read the shared host secrets (user passwords):
    `sops updatekeys system/modules/sops/vault/nixos-host.yaml`

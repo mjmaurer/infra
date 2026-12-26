@@ -9,7 +9,8 @@ Because Home Manager is managed separately from NixOS / Darwin, NixOS / Darwin m
 ## Pre-Install
 
 - Clone this repo to `~/infra` and cd into it
-- Run `nix develop ".#new-host"` to enter a shell which walks through steps of creating keys / config for new host. The following assumes you have a NEW_HOST_DATA environment variable created by this.
+- Run `nix develop ".#new-host" --option experimental-features "nix-command flakes"` to enter a shell which walks through steps of creating keys / config for new host. The following assumes you have a NEW_HOST_DATA environment variable created by this.
+  - The `--option` turns `ca-derivations` (enabled in `system/modules/nix.nix`) off for this command. With it on, `nix develop` fails with `derivation has incorrect environment variable 'out'`. `.envrc` does the same.
   - MAKE SURE to follow the sops instructions to update .sops.yaml
 - For Home Manager / Darwin:
   - [Install Nix](https://nixos.org/download) (Also consider [this alternative installer](https://github.com/DeterminateSystems/nix-installer))
