@@ -24,7 +24,7 @@ let
     "192.168.0.0/16"
     "169.254.0.0/16" # link-local
     "100.64.0.0/10" # CGNAT / tailnet
-    "172.48.0.0/24" # home LAN that maple advertises as a subnet router (not RFC 1918)
+    "172.48.0.0/24" # home LAN (not RFC 1918)
   ];
   privateV6 = [
     "fc00::/7" # unique local
