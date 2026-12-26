@@ -377,6 +377,14 @@ Always re-auth with the tags:
 sudo tailscale up --reset --force-reauth --advertise-tags=tag:<tag>
 ```
 
+### Host Off Tailscale After Reboot, `<host>-init` Doesn't Resolve
+
+It's waiting in the initrd for the disk passphrase, and a pre-26.05 (scripted) initrd doesn't send its DHCP hostname, so the router has no name for it. Find its address (router client list, or the LAN host with port 2222 open whose key matches `[<host>-init]:2222` in `known_hosts`) and unlock by IP as root:
+
+```
+sshk -p 2222 -o PKCS11Provider="$(ssh -G <host>-init | awk '/^pkcs11provider/{print $2}')" root@<ip>
+```
+
 ### Stale Mounts
 
 When changing fileSystems, this might appear as `(file not found "*.mount")`.
