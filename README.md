@@ -222,7 +222,7 @@ Create or rotate the token:
    - Expiration: your call. With an expiry, every host stops pulling on that day until the token is rotated.
 1. On a machine with your GPG key: `sops system/modules/sops/vault/nixos-host.yaml`, then add or replace the line `infraRepoReadToken: <token>`.
 1. Commit, push, then pull and rebuild each host (`nrb`).
-1. Check on a host: `git -C ~/infra remote -v` shows `x-access-token@` on the fetch line only, and `git -C ~/infra pull` works.
+1. Check on a host: `git -C ~/infra remote -v` shows `x-access-token@` on the fetch line only, and `git -C ~/infra pull` works. The token is only used for a remote spelled exactly `https://github.com/mjmaurer/infra.git` (what the automatic clone uses); fix a remote without the `.git` suffix with `git -C ~/infra remote set-url origin https://github.com/mjmaurer/infra.git`.
 
 If the token has already expired, hosts cannot pull the commit that carries the new one. Copy the repo over SSH from a machine that has it instead, then rebuild:
 

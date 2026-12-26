@@ -145,9 +145,8 @@ in
           credentialStore = lib.mkIf (cfg.credentialStore != "") cfg.credentialStore;
           "https://github.com".username = "mjmaurer";
         }
-        # A credential section with a path only matches that exact path, hence both spellings.
+        # A credential section with a path only matches that exact path.
         // lib.optionalAttrs hasInfraToken {
-          ${infraFetchUrl} = infraCredential;
           "${infraFetchUrl}.git" = infraCredential;
         };
         # merge.tool = "vscode";
@@ -155,10 +154,12 @@ in
         diff.tool = "vscode";
         difftool.vscode.cmd = "$VSCODE --wait --diff $LOCAL $REMOTE";
         push.autoSetupRemote = true;
+        # insteadOf is a plain prefix match, so only the `.git` spelling is rewritten: without
+        # the suffix it would also catch any other repo whose name starts with "infra".
         url = lib.mkIf hasInfraToken {
-          ${infraFetchUrl}.insteadOf = infraUrl;
+          "${infraFetchUrl}.git".insteadOf = "${infraUrl}.git";
           # A matching pushInsteadOf stops insteadOf from applying to pushes.
-          ${infraUrl}.pushInsteadOf = infraUrl;
+          "${infraUrl}.git".pushInsteadOf = "${infraUrl}.git";
         };
       };
     };
