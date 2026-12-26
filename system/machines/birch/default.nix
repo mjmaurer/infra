@@ -1,8 +1,5 @@
-# birch: the home app server (Bobby, Postgres, Open WebUI), headless and hardened.
-#
-# Same hardware as maple. Only SSH and the app ports are reachable, and only over Tailscale
-# (hardening.nix). It can also act as the tailnet's exit node, which is switched on by hand
-# for as long as it is needed. See README.md in this directory.
+# birch: the home app server (Bobby, Postgres, Open WebUI), headless and hardened, on the
+# same hardware as maple. See README.md in this directory.
 {
   lib,
   ...
@@ -28,8 +25,7 @@
       sopsFile = ./secrets.yaml;
     };
 
-    # Nightly pg_dump of every database (see modules/postgresql.nix).
-    modules.postgresql.backup.enable = true;
+    modules.postgresql.backup.enable = true; # nightly pg_dump
 
     # The root disk is NVMe (maple's is SATA), so initrd needs the driver to find it. Stated
     # here so it does not depend on what hardware-configuration.nix was generated with.

@@ -72,7 +72,7 @@ let
     };
     autoRemoveOnStop = true;
     # Host networking: reaches Postgres on 127.0.0.1 and listens on inst.port, which bluejay
-    # reaches over Tailscale (opened on tailscale0 below; nothing is open on the LAN).
+    # reaches over Tailscale (port opened below).
     extraOptions = [
       "--replace"
       "--network=host"
@@ -139,7 +139,6 @@ in
     ../../modules/app-secrets
   ];
 
-  # The only way in is over Tailscale (see hardening.nix, which enforces this list).
   networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts =
     lib.mapAttrsToList (_: inst: inst.port)
       instances;

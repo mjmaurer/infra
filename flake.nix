@@ -72,8 +72,7 @@
                 ./system/common/headed-minimal.nix
               ];
             };
-        # Home app server: Bobby, Postgres, Open WebUI. Headless and hardened (see
-        # system/machines/birch).
+        # Home app server, headless and hardened (see system/machines/birch).
         birch =
           (sys.withConfig {
             system = "x86_64-linux";

@@ -1,23 +1,16 @@
 # birch
 
-The home app server: Bobby (two bots, `bobby.nix`), their Postgres, and Open WebUI behind
-Caddy (`openwebui.nix`). Same hardware as maple, headless. Config: `default.nix` (host),
-`hardening.nix` (firewall, SSH, kernel), `system/common/headless-minimal.nix` (profile).
-It can also be the tailnet's exit node, switched on by hand when one is needed (below).
+The home app server (Bobby, Postgres, Open WebUI) and, when switched on by hand, the
+tailnet's exit node. Same hardware as maple, no desktop. Config: `default.nix` (host), `hardening.nix` (firewall, SSH, kernel),
+`system/common/headless-minimal.nix` (profile).
 
 What the hardening does:
 
-- Over Tailscale, only SSH (port 2222) and the app ports are reachable: 8000 and 8002
-  (Bobby, proxied by bluejay) and 443 (Open WebUI). On the LAN nothing is, apart from
+- Over Tailscale, only SSH (port 2222) and the app ports (443, 8000, 8002) are reachable. On the LAN nothing is, apart from
   Tailscale's own UDP port. If Tailscale is down, the way in is the console.
-- Postgres listens on every address but is not reachable from other machines.
 - Exit-node clients cannot reach private addresses (the home LAN, other tailnet devices)
   through birch, only the public internet.
 - SSH: `mjmaurer` only, keys only, no root. Taildrop is off.
-
-State lives under `/var/lib` on the NVMe: `postgresql`, `postgresql-backups` (nightly dumps,
-14 days), `bobby/<instance>/uploads`, `openwebui`. `/data` (the 2TB SSD) is not used by any
-service.
 
 ## Placeholders to fill in before installing
 
@@ -48,19 +41,19 @@ After the first boot, test the remote unlock once (`sshk root@birch-init`), then
 
 ## Tailscale settings on the host
 
-What a host advertises to the tailnet is not in this repo. It is set by hand and kept in
-tailscaled's own state (`/var/lib/tailscale`), so it survives rebuilds and reboots. To use
-birch as an exit node for a while, and to stop again:
+What a host advertises to the tailnet is not in this repo. It is set once by hand and kept
+in tailscaled's own state (`/var/lib/tailscale`), so it survives rebuilds and reboots. On
+birch, after the first login:
 
 ```sh
 sudo tailscale set --advertise-exit-node --ssh=false --accept-routes=false
-sudo tailscale set --advertise-exit-node=false
 ```
+
+To stop another host advertising: `sudo tailscale set --advertise-exit-node=false` there.
 
 ## Tailscale admin console
 
-The tailnet policy is not in this repo, and neither is what it allows. birch needs: the
-host that proxies Bobby (bluejay) allowed to reach its ports 8000 and 8002, birch allowed to
-reach the voice service and Radarr on their hosts, and your own devices allowed to reach
-443. An exit node also has to be approved under Machines > birch > Edit route settings.
-The firewall in `hardening.nix` narrows whatever the policy says to SSH and the app ports.
+The tailnet policy is not in this repo, and neither is what it allows. After the install:
+approve birch as an exit node under Machines > birch > Edit route settings, and remove that
+approval from the host that had it before. The firewall in `hardening.nix` applies whatever
+the policy says: over Tailscale only SSH and the app ports reach birch.

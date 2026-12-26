@@ -59,8 +59,6 @@ in
     '';
   };
 
-  # Reached over Tailscale only (see hardening.nix). The certificate comes from a DNS
-  # challenge, so port 80 is not needed.
   networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = [
     443
   ];
