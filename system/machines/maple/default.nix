@@ -18,8 +18,6 @@
     ./disko.nix
 
     ../../modules/virtualisation.nix
-    ./openwebui.nix
-    ./bobby.nix
   ];
 
   config = {
@@ -27,9 +25,6 @@
     sops.secrets.oneTimeTailscaleAuthKey = {
       sopsFile = ./secrets.yaml;
     };
-
-    # Nightly pg_dump of every database (see modules/postgresql.nix).
-    modules.postgresql.backup.enable = true;
 
     # Wired interfaces, firmware and the NIC's initrd module come from hardware/skylake-mini.nix.
     modules.networking = {

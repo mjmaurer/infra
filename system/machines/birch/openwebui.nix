@@ -59,7 +59,11 @@ in
     '';
   };
 
-  sops.templates."maple-caddy.env" = {
+  networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = [
+    443
+  ];
+
+  sops.templates."birch-caddy.env" = {
     content = ''
       CLOUDFLARE_API_TOKEN=${config.sops.placeholder.cloudflareDnsApiToken}
     '';
@@ -69,6 +73,6 @@ in
   };
 
   systemd.services.caddy.serviceConfig.EnvironmentFile = [
-    config.sops.templates."maple-caddy.env".path
+    config.sops.templates."birch-caddy.env".path
   ];
 }

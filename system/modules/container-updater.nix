@@ -1,5 +1,5 @@
 # Restarts selected oci-containers whose image tag points at a new image, every few minutes.
-# Works with both backends (docker on ash, podman on maple). Unlike
+# Works with both backends (docker on ash, podman on birch). Unlike
 # modules.virt.podmanAutoUpdate (weekly, all labeled podman containers), this only touches the
 # listed containers and runs often, for images you publish yourself (e.g. bobby-bot's :dev/:prod).
 {

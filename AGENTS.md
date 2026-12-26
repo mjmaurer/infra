@@ -32,7 +32,7 @@ Secrets owned by a single app (e.g. Bobby's session key, Discord credentials and
 Everything else stays in sops: host and infrastructure credentials, anything shared between apps (`ghcrToken`, `radarrApiKey`, ...), and keys that can run up a bill. Agents cannot read sops secrets.
 
 - Access: `BWS_ACCESS_TOKEN` (the `agents` machine account, read/write on `apps`) is set in the cloud environment. Install the CLI with `cargo install bws --version 2.0.0 --locked` (the nixpkgs build fetches from GitHub). The project ID is `modules.appSecrets.projectId` in `system/modules/app-secrets/default.nix`.
-- Keys are named `APP__VAR`, e.g. `BOBBY__SECRET_KEY`, `BOBBY_TEST__SECRET_KEY`. The keys an app needs are the `{{KEY}}` placeholders in its `modules.appSecrets.apps.<app>.templates` (e.g. `system/machines/maple/bobby.nix`).
+- Keys are named `APP__VAR`, e.g. `BOBBY__SECRET_KEY`, `BOBBY_TEST__SECRET_KEY`. The keys an app needs are the `{{KEY}}` placeholders in its `modules.appSecrets.apps.<app>.templates` (e.g. `system/machines/birch/bobby.nix`).
 - Never print secret values, in commands or output:
   - List keys only: `bws secret list "$PROJECT" --output json | jq -r '.[] | "\(.id) \(.key)"'`
   - Create or change with `--output none`, generating values inline: `bws secret create BOBBY__SECRET_KEY "$(openssl rand -hex 32)" "$PROJECT" --output none`, `bws secret edit <secret-id> --value "$(openssl rand -hex 32)" --output none`

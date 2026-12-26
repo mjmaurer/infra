@@ -1,9 +1,9 @@
-# Public sites for Bobby (https://github.com/mjmaurer/bobby-bot). The bots run on maple
-# (system/machines/maple/bobby.nix); this host only proxies to them over Tailscale, so the
-# Tailscale ACLs must let bluejay reach maple on these ports.
+# Public sites for Bobby (https://github.com/mjmaurer/bobby-bot). The bots run on birch
+# (system/machines/birch/bobby.nix); this host only proxies to them over Tailscale, so the
+# Tailscale ACLs must let bluejay reach birch on these ports.
 #
-#   bobby.place       -> maple:8000  (real bot)
-#   test.bobby.place  -> maple:8002  (test bot, follows bobby-bot's :dev images)
+#   bobby.place       -> birch:8000  (real bot)
+#   test.bobby.place  -> birch:8002  (test bot, follows bobby-bot's :dev images)
 { ... }:
 let
   domain = "bobby.place";
@@ -24,7 +24,7 @@ let
 in
 {
   services.caddy.virtualHosts = {
-    "${domain}".extraConfig = mkSite "maple:8000";
-    "test.${domain}".extraConfig = mkSite "maple:8002";
+    "${domain}".extraConfig = mkSite "birch:8000";
+    "test.${domain}".extraConfig = mkSite "birch:8002";
   };
 }

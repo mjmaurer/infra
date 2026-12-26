@@ -1,12 +1,12 @@
 # birch
 
-The tailnet's exit node, and nothing else: same hardware as maple, no containers, no app
-services, no desktop. Config: `default.nix` (host), `hardening.nix` (firewall, SSH, kernel),
+The home app server (Bobby, Postgres, Open WebUI) and, when switched on by hand, the
+tailnet's exit node. Same hardware as maple, no desktop. Config: `default.nix` (host), `hardening.nix` (firewall, SSH, kernel),
 `system/common/headless-minimal.nix` (profile).
 
 What the hardening does:
 
-- Over Tailscale, only SSH (port 2222) is reachable. On the LAN nothing is, apart from
+- Over Tailscale, only SSH (port 2222) and the app ports (443, 8000, 8002) are reachable. On the LAN nothing is, apart from
   Tailscale's own UDP port. If Tailscale is down, the way in is the console.
 - Exit-node clients cannot reach private addresses (the home LAN, other tailnet devices)
   through birch, only the public internet.
@@ -56,4 +56,4 @@ To stop another host advertising: `sudo tailscale set --advertise-exit-node=fals
 The tailnet policy is not in this repo, and neither is what it allows. After the install:
 approve birch as an exit node under Machines > birch > Edit route settings, and remove that
 approval from the host that had it before. The firewall in `hardening.nix` applies whatever
-the policy says: over Tailscale only SSH reaches birch.
+the policy says: over Tailscale only SSH and the app ports reach birch.

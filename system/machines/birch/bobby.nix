@@ -1,4 +1,4 @@
-# Bobby (Discord bot + bobby.place portal), as two instances using maple's Postgres:
+# Bobby (Discord bot + bobby.place portal), as two instances using birch's Postgres:
 #
 #   bobby       real bot    https://bobby.place       ghcr.io/mjmaurer/bobby:prod  port 8000
 #   bobby-test  test bot    https://test.bobby.place  ghcr.io/mjmaurer/bobby:dev   port 8002
@@ -8,7 +8,7 @@
 # tag moving, so the test bot follows every push and the real bot follows promotions.
 #
 # The GPU voice service runs on ash (system/machines/ash/bobby-rvc.nix); bluejay's Caddy reaches
-# these instances over Tailscale. Each instance has its own database on maple's Postgres
+# these instances over Tailscale. Each instance has its own database on birch's Postgres
 # (modules.postgresql.databases), which also handles passwords, access and backups.
 #
 # Secrets:
@@ -72,7 +72,7 @@ let
     };
     autoRemoveOnStop = true;
     # Host networking: reaches Postgres on 127.0.0.1 and listens on inst.port, which bluejay
-    # reaches over Tailscale (tailscale0 is a trusted interface).
+    # reaches over Tailscale (port opened below).
     extraOptions = [
       "--replace"
       "--network=host"
@@ -138,6 +138,10 @@ in
     ../../modules/container-updater.nix
     ../../modules/app-secrets
   ];
+
+  networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts =
+    lib.mapAttrsToList (_: inst: inst.port)
+      instances;
 
   modules.ghcr-secrets.enable = true;
   modules.arr-secrets.enable = true;
