@@ -5,6 +5,7 @@
   pkgs,
   pkgs-latest,
   llm-agents,
+  isDarwin,
   ...
 }:
 let
@@ -18,6 +19,21 @@ let
 
   trace-pkgs = import ./trace.nix { inherit lib pkgs-latest; };
   inherit (trace-pkgs) claude-trace claude-trace-viewer;
+
+  # user-settings.jsonc is the macOS version: its sound hooks call afplay. Linux has no afplay,
+  # so there those hooks use PulseAudio's paplay, and do nothing on a host without it.
+  macUserSettings = mylib.cleanJson pkgs ./settings/user-settings.jsonc;
+  linuxSoundCommand = "command -v paplay > /dev/null && paplay ~/.config/ai/sounds/short_whistle.mp3 2> /dev/null; true";
+  linuxUserSettings =
+    pkgs.runCommand "claude-user-settings-linux.json" { nativeBuildInputs = [ pkgs.jq ]; }
+      ''
+        jq --arg cmd ${lib.escapeShellArg linuxSoundCommand} \
+          '(.hooks[][].hooks[] | select(.command | startswith("afplay ")) | .command) = $cmd' \
+          ${macUserSettings} > $out
+        # Fail the build if a hook was missed.
+        ! grep -q afplay $out
+      '';
+  userSettings = if isDarwin then macUserSettings else linuxUserSettings;
 in
 {
   options.modules.claude = {
@@ -57,7 +73,7 @@ in
       # Claude Code will make updates to this, so we need to make it writable
       # https://github.com/anthropics/claude-code/issues/4808
       ".claude/settings.json.source" = {
-        source = mylib.cleanJson pkgs ./settings/user-settings.jsonc;
+        source = userSettings;
         onChange = ''
           source="${config.home.homeDirectory}/.claude/settings.json.source"
           target="${config.home.homeDirectory}/.claude/settings.json"

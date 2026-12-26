@@ -20,6 +20,7 @@
     ../../modules/virtualisation.nix
     ./openwebui.nix
     ./bobby.nix
+    ./ws.nix
   ];
 
   config = {
