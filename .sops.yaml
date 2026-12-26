@@ -11,9 +11,7 @@ keys:
     - &dove age1a2xfudr0e7gxvlr7gql0p5yzr746dx0ujd8npwvstu25quhe94pqpms5nz
     - &bluejay age1pgy8338p85v09rdycev3lekpf7ugat0n96q35x2jt6s60sxap3gsfzvjpm
     - &ash age18dju7s0yfrt3cexjexjqdhzr6y5vrngu2kq6yq65plm7a59w4qdsmh2ud2
-    # PLACEHOLDER (birch): uncomment with the age key that `nix develop ".#new-host"` prints,
-    # then uncomment the two other `birch` blocks below. See system/machines/birch/README.md.
-    # - &birch age1REPLACE_ME
+    - &birch age16wqz6gfx7d743nple86n37epnaxdhu0eqael6tx2pk0qpr775aaszf9mms
   # Host Groups
   # NOTE: Should match the tags defined in `mylib.nix` and set in `flake.nix` for each machine.
   # `Ad-hoc` means the secret isn't enabled by default based on tags. 
@@ -32,7 +30,7 @@ keys:
     - *dove
     - *bluejay
     - *ash
-    # - *birch
+    - *birch
   - &nas-access
     - *ash
   - &cloudflare
@@ -183,10 +181,9 @@ creation_rules:
           - *mjmaurer
         age:
           - *ash
-  # PLACEHOLDER (birch): uncomment once `&birch` exists above.
-  # - path_regex: system/machines/birch/secrets.yaml$
-  #   key_groups:
-  #     - pgp:
-  #         - *mjmaurer
-  #       age:
-  #         - *birch
+  - path_regex: system/machines/birch/secrets.yaml$
+    key_groups:
+      - pgp:
+          - *mjmaurer
+        age:
+          - *birch
