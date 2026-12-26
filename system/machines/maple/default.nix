@@ -36,11 +36,11 @@
       wirelessInterfaces = [
         "wl*"
       ];
-      tailscaleSubnetRouter = {
-        enabled = true;
-        subnet = "172.48.0.0/24";
-      };
     };
+
+    # IP forwarding on. What maple advertises to the tailnet is set by hand with
+    # `tailscale set` and is deliberately not in this repo.
+    services.tailscale.useRoutingFeatures = lib.mkForce "server";
 
     networking = {
       # Unique host ID for ZFS.
