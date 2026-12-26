@@ -21,11 +21,11 @@ Follow the root README (`Pre-Install` and `Install: NixOS`). The birch-specific 
    Then let birch read the shared host secrets (user passwords):
    `sops updatekeys system/modules/sops/vault/nixos-host.yaml`
 1. **Tailscale auth key.** Admin console > Settings > Keys > Generate auth key: one-time,
-   pre-approved, tag `tag:exit-node` (create the tag first, see below). Then
+   pre-approved, with the tag the tailnet policy uses for servers. Then
    `sops system/machines/birch/secrets.yaml` and add `oneTimeTailscaleAuthKey: tskey-auth-...`.
    birch does not build until this file exists.
-1. **Disk ID.** Boot birch from the live ISO, run `ls -l /dev/disk/by-id/`, and put the
-   whole-disk `wwn-0x...` entry in `disko.nix` (replacing `REPLACE-ME-birch-main-disk`).
+1. **Disk ID.** Set in `disko.nix` (the internal NVMe drive). If the disk is ever replaced,
+   boot the live ISO, run `ls -l /dev/disk/by-id/` and use the new whole-disk entry.
 1. **Hardware config.** `hardware-configuration.nix` is a copy of maple's. The
    `--generate-hardware-config` flag of the nixos-anywhere command in the root README
    overwrites it with birch's own; commit the result.
@@ -50,32 +50,7 @@ To stop another host advertising: `sudo tailscale set --advertise-exit-node=fals
 
 ## Tailscale admin console
 
-The ACL policy is not in this repo. Changes needed:
-
-1. **Tag.** Add `"tag:exit-node": ["autogroup:admin"]` to `tagOwners`. birch gets the tag from
-   its auth key. Tagged devices have key expiry off, which an exit node needs.
-1. **Approve the exit node.** Either Machines > birch > Edit route settings > "Use as exit
-   node", or once in the policy: `"autoApprovers": { "exitNode": ["tag:exit-node"] }`.
-1. **Take it off maple**, once birch works as the exit node: run
-   `sudo tailscale set --advertise-exit-node=false` on maple and untick "Use as exit node"
-   under Machines > maple > Edit route settings (leave its subnet route approved). Then pick
-   birch as the exit node on each client device.
-1. **Tighten the ACLs** so only your own devices reach birch, and only on SSH:
-
-   ```jsonc
-   // Admin devices may SSH to birch. Nothing else may reach it.
-   { "action": "accept", "src": ["autogroup:admin"], "dst": ["tag:exit-node:2222"] },
-   // Your own (untagged) devices may use exit nodes. App hosts may not.
-   { "action": "accept", "src": ["autogroup:member"], "dst": ["autogroup:internet:*"] },
-   ```
-
-   Then make sure no other rule covers birch: any rule whose `dst` is `*:*` (or `*` in
-   grants) includes it, for every `src` in that rule. Narrow those to the tags or hosts they
-   are for. Use `autogroup:internet`, not `*`, for exit-node use: it leaves out private
-   ranges. A test keeps this from regressing (use the tags or host names of the app hosts):
-
-   ```jsonc
-   "tests": [
-     { "src": "tag:server", "deny": ["tag:exit-node:2222", "tag:exit-node:22"] },
-   ],
-   ```
+The tailnet policy is not in this repo, and neither is what it allows. After the install:
+approve birch as an exit node under Machines > birch > Edit route settings, and remove that
+approval from the host that had it before. The firewall in `hardening.nix` applies whatever
+the policy says: over Tailscale only SSH reaches birch.
